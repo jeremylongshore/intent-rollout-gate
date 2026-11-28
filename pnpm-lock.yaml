@@ -22,8 +22,8 @@ importers:
         version: 4.6.5
     devDependencies:
       '@intentsolutions/audit-harness':
-        specifier: ^1.4.0
-        version: 1.4.0
+        specifier: ^2.0.0
+        version: 2.0.0
       '@types/node':
         specifier: ^22.0.0
         version: 22.19.21
@@ -398,8 +398,8 @@ packages:
     resolution: {integrity: sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA==}
     engines: {node: '>=14'}
 
-  '@intentsolutions/audit-harness@1.4.0':
-    resolution: {integrity: sha512-Fl9rqD05GQcIa1MSIFKVVEFntmiGtXGmcbYRNZ7tr6sWHPE7yA0BAdWuUgK7HAGZ6XZnBvXbw98SjiqiQdKRrQ==}
+  '@intentsolutions/audit-harness@2.0.0':
+    resolution: {integrity: sha512-ymwceocbLWQMIulXf28L3YRHJqPda3kvKsnNqmzjlSwOSPxhw27SzPiniDgwsry5UeLahG74opW/Y1hFsqEsNw==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -1234,7 +1234,7 @@ snapshots:
 
   '@fastify/busboy@2.1.1': {}
 
-  '@intentsolutions/audit-harness@1.4.0': {}
+  '@intentsolutions/audit-harness@2.0.0': {}
 
   '@intentsolutions/core@0.10.0':
     dependencies:
