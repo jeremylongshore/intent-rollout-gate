@@ -12,8 +12,8 @@ importers:
         specifier: ^1.11.1
         version: 1.11.1
       '@intentsolutions/core':
-        specifier: 0.10.0
-        version: 0.10.0
+        specifier: 0.11.1
+        version: 0.11.1
       '@intentsolutions/rollout-gate':
         specifier: 2.2.0
         version: 2.2.0
@@ -403,8 +403,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@intentsolutions/core@0.10.0':
-    resolution: {integrity: sha512-6IF/A5qqrUdA/L4HB6YLd2/7+T3fA/1gY7rX1izkIhrx1E5+4XL/O3MIXvJafobQztPnm6ItYHbHLV1EpLnYOg==}
+  '@intentsolutions/core@0.11.1':
+    resolution: {integrity: sha512-XimT28dIjiNXCS9BIxKGAXYoPAIBsZ2pIgqvYUWcXXHD7MhAhUoJthI+TL03Jk6N4q9/TZumXW3huQSVOYutYg==}
     engines: {node: '>=20.0.0', pnpm: '>=9.0.0'}
 
   '@intentsolutions/rollout-gate@2.2.0':
@@ -1236,7 +1236,7 @@ snapshots:
 
   '@intentsolutions/audit-harness@1.4.0': {}
 
-  '@intentsolutions/core@0.10.0':
+  '@intentsolutions/core@0.11.1':
     dependencies:
       zod: 4.6.5
 
