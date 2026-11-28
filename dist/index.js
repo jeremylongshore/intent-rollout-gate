@@ -52269,16 +52269,16 @@ function patternToRegex(pattern) {
   return new RegExp(`^${escaped}$`);
 }
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/predicates/human-review-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/predicates/human-review-v1.js
 var HUMAN_REVIEW_V1_URI = "https://evals.intentsolutions.io/human-review/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/predicates/skill-refiner-pass-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/predicates/skill-refiner-pass-v1.js
 var SKILL_REFINER_PASS_V1_URI = "https://evals.intentsolutions.io/skill-refiner-pass/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/predicates/gate-result-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/predicates/gate-result-v1.js
 var GATE_RESULT_V1_URI2 = "https://evals.intentsolutions.io/gate-result/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/_primitives.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/_primitives.js
 var Uuidv7Schema2 = external_exports.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, "Must be a UUIDv7 (RFC 9562) \u2014 version nibble = 7, variant = 10xx").brand();
 var Sha256Schema3 = external_exports.string().regex(/^[a-f0-9]{64}$/, "Must be 64 lowercase hex chars").brand();
 var Sha256PrefixedSchema2 = external_exports.string().regex(/^sha256:[a-f0-9]{64}$/, "Must be sha256: + 64 lowercase hex chars per Blueprint B \xA7 7.4").brand();
@@ -52299,7 +52299,7 @@ var CoverageSchema2 = external_exports.object({
   dimensions_skipped: external_exports.array(external_exports.string())
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/eval-spec.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/eval-spec.js
 var ScoringAggregationRuleSchema2 = external_exports.enum(["majority", "unanimous", "weighted"]);
 var ScoringWeightDimensionSchema2 = external_exports.enum(["matcher", "mm-class", "judge"]);
 var ScoringWeightSchema2 = external_exports.object({
@@ -52376,7 +52376,7 @@ var EvalSpecSchema2 = external_exports.object({
   tenant_id: Uuidv7Schema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/eval-run.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/eval-run.js
 var EvalRunStateSchema = external_exports.enum([
   "queued",
   "running",
@@ -52421,7 +52421,7 @@ var EvalRunSchema = external_exports.object({
   tenant_id: Uuidv7Schema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/matcher-map.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/matcher-map.js
 var StructuralOpSchema = external_exports.enum([
   "exists",
   "absent",
@@ -52490,7 +52490,7 @@ var MatcherMapSchema = external_exports.object({
   created_by: ActorIdentitySchema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-bundle.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/evidence-bundle.js
 var SigningModeSchema2 = external_exports.enum([
   "sigstore_staging",
   "rekor_production",
@@ -52521,7 +52521,7 @@ var EvidenceBundleSchema2 = external_exports.object({
   pre_registration_hash: Sha256PrefixedSchema2.nullable().optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/gate-result-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/gate-result-v1.js
 var GateDecisionSchema2 = external_exports.enum(["pass", "fail", "advisory", "error"]);
 var AdvisorySeveritySchema2 = external_exports.enum(["info", "warn", "error"]);
 var ReplayFidelityLevelSchema2 = external_exports.enum(["RF-0", "RF-1", "RF-2", "RF-3", "RF-4"]);
@@ -52585,7 +52585,7 @@ var GateResultV1Schema2 = external_exports.object({
 });
 var GATE_RESULT_V1_URI3 = "https://evals.intentsolutions.io/gate-result/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-statement.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/evidence-statement.js
 var IN_TOTO_STATEMENT_V1_TYPE2 = "https://in-toto.io/Statement/v1";
 var SHA256_PREFIX_LEN2 = "sha256:".length;
 var EvidenceStatementSchema3 = external_exports.object({
@@ -52616,7 +52616,7 @@ var EvidenceStatementSchema3 = external_exports.object({
 });
 var EvidenceBundlePayloadSchema2 = external_exports.array(EvidenceStatementSchema3);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/judge-decision.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/judge-decision.js
 var JudgeVerdictSchema = external_exports.enum(["PASS", "FAIL", "ADVISORY", "NOT_APPLICABLE", "ERROR"]);
 var VerdictSourceSchema = external_exports.enum([
   "deterministic",
@@ -52643,7 +52643,7 @@ var JudgeDecisionSchema = external_exports.object({
   cost_record_ref: Uuidv7Schema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/runtime-receipt.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/runtime-receipt.js
 var EvalRunTerminalStateSchema = external_exports.enum([
   "archived",
   "skipped_due_to_gate",
@@ -52673,7 +52673,7 @@ var RuntimeReceiptSchema = external_exports.object({
   cost_record_id: Uuidv7Schema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/regression-pack.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/regression-pack.js
 var RegressionPackStateSchema = external_exports.enum(["draft", "committed", "superseded"]);
 var MatcherOutcomeRowSchema = external_exports.object({
   pass: external_exports.number().int().nonnegative(),
@@ -52705,7 +52705,7 @@ var RegressionPackSchema = external_exports.object({
   content_hash: Sha256Schema3
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/rollout-gate.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/rollout-gate.js
 var RolloutGateDecisionSchema = external_exports.enum(["ship", "no_ship", "advisory", "error"]);
 var RolloutGateSchema = external_exports.object({
   id: Uuidv7Schema2,
@@ -52722,7 +52722,7 @@ var RolloutGateSchema = external_exports.object({
   rekor_log_index: external_exports.number().int().nonnegative().nullable()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-snapshot.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/skill-snapshot.js
 var SkillSnapshotSchema = external_exports.object({
   id: Uuidv7Schema2,
   skill_id: KebabSlugSchema2,
@@ -52739,7 +52739,7 @@ var SkillSnapshotSchema = external_exports.object({
   tenant_id: Uuidv7Schema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-version.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/skill-version.js
 var SkillVersionKindSchema = external_exports.enum(["edit", "revert", "restore"]);
 var SkillVersionSigningStatusSchema = external_exports.enum([
   "sigstore_staging",
@@ -52834,7 +52834,7 @@ var SkillVersionSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/human-review.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/human-review.js
 var HumanReviewSchema = external_exports.object({
   id: Uuidv7Schema2,
   /** FK → EvalRun.id (required). */
@@ -52890,7 +52890,7 @@ var HumanReviewSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/session-trace.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/session-trace.js
 var SessionTraceSchema = external_exports.object({
   id: Uuidv7Schema2,
   eval_run_id: Uuidv7Schema2,
@@ -52904,7 +52904,7 @@ var SessionTraceSchema = external_exports.object({
   trace_blob_storage_key: StorageKeySchema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/tool-invocation.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/tool-invocation.js
 var ErrorClassSchema = external_exports.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, "Must be a <domain>.<condition> error class");
 var ToolInvocationErrorSchema = external_exports.object({
   enum_class: ErrorClassSchema,
@@ -52928,7 +52928,7 @@ var ToolInvocationSchema = external_exports.object({
   retry_attempt: external_exports.number().int().nonnegative()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/cost-record.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/cost-record.js
 var CostAttributionClassSchema = external_exports.enum([
   "run",
   "provider",
@@ -52954,7 +52954,7 @@ var CostRecordSchema = external_exports.object({
   cost_basis_version: external_exports.string().min(1)
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/usage-event.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/usage-event.js
 var UsageMeterSchema = external_exports.enum([
   "api_call",
   "eval_run",
@@ -53026,7 +53026,7 @@ var UsageEventSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/failure-taxonomy.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/failure-taxonomy.js
 var FailureTaxonomyStatusSchema = external_exports.enum(["proposed", "canonical", "deprecated"]);
 var FailureTaxonomyExampleSchema = external_exports.object({
   ref: external_exports.string(),
@@ -53045,7 +53045,7 @@ var FailureTaxonomySchema = external_exports.object({
   created_by: ActorIdentitySchema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/retraction-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/retraction-v1.js
 var RetractionReasonClassSchema = external_exports.enum([
   "partner-request",
   "methodology-error",
@@ -53069,7 +53069,7 @@ var RetractionV1Schema = external_exports.object({
   retracted_by: ActorIdentitySchema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/dashboard-render-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/dashboard-render-v1.js
 var RenderedArtifactSchema = external_exports.object({
   uri: external_exports.string().min(1).optional(),
   content_hash: Sha256PrefixedSchema2,
@@ -53089,7 +53089,7 @@ var DashboardRenderV1Schema = external_exports.object({
   renderer_config_hash: Sha256PrefixedSchema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-refiner-pass-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/skill-refiner-pass-v1.js
 var SkillRefinerVerdictSchema = external_exports.enum(["accept", "reject"]);
 var SkillRefinerTestStatisticKindSchema = external_exports.literal("one-sided-z");
 var SkillRefinerReplayFidelityLevelSchema = external_exports.enum([
@@ -53148,11 +53148,45 @@ var SkillRefinerPassV1Schema = external_exports.object({
       }
     });
   }
+  const seen = /* @__PURE__ */ new Set();
+  body.named_dimension_deltas.forEach((d, i) => {
+    if (seen.has(d.id)) {
+      ctx.addIssue({
+        code: external_exports.ZodIssueCode.custom,
+        path: ["named_dimension_deltas", i, "id"],
+        message: `named_dimension_deltas id '${d.id}' is duplicated \u2014 dimension ids must be unique within a body`
+      });
+    }
+    seen.add(d.id);
+  });
+});
+var SKILL_REFINER_PASS_V1_URI2 = "https://evals.intentsolutions.io/skill-refiner-pass/v1";
+var SHA256_PREFIX_LEN3 = "sha256:".length;
+var SkillRefinerPassV1StatementSchema = external_exports.object({
+  _type: external_exports.literal("https://in-toto.io/Statement/v1"),
+  subject: external_exports.array(external_exports.object({
+    name: external_exports.string().min(1),
+    digest: external_exports.object({ sha256: external_exports.string().regex(/^[0-9a-f]{64}$/) }).strict()
+  }).strict()).min(1),
+  predicateType: external_exports.literal(SKILL_REFINER_PASS_V1_URI2),
+  predicate: SkillRefinerPassV1Schema
+}).strict().superRefine((data, ctx) => {
+  const subject0 = data.subject[0];
+  if (subject0 === void 0)
+    return;
+  const expected = data.predicate.result_snapshot_hash.slice(SHA256_PREFIX_LEN3);
+  if (subject0.digest.sha256 !== expected) {
+    ctx.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["subject", 0, "digest", "sha256"],
+      message: "subject[0].digest.sha256 must equal predicate.result_snapshot_hash without the sha256: prefix (DR-085 D4 post-edit subject binding)"
+    });
+  }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/human-review-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/human-review-v1.js
 var HUMAN_REVIEW_IN_TOTO_STATEMENT_V1_TYPE = "https://in-toto.io/Statement/v1";
-var SHA256_PREFIX_LEN3 = "sha256:".length;
+var SHA256_PREFIX_LEN4 = "sha256:".length;
 var HumanReviewV1Schema = external_exports.object({
   human_review_id: Uuidv7Schema2,
   eval_run_id: Uuidv7Schema2,
@@ -53185,7 +53219,7 @@ var HumanReviewStatementSchema = external_exports.object({
   const subject0 = data.subject[0];
   if (subject0 === void 0)
     return;
-  if (subject0.digest.sha256 !== data.predicate.input_hash.slice(SHA256_PREFIX_LEN3)) {
+  if (subject0.digest.sha256 !== data.predicate.input_hash.slice(SHA256_PREFIX_LEN4)) {
     ctx.addIssue({
       code: external_exports.ZodIssueCode.custom,
       path: ["subject", 0, "digest", "sha256"],
@@ -53194,7 +53228,7 @@ var HumanReviewStatementSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-tier.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-tier.js
 var IS_MARKETPLACE_DEPRECATED_FIELDS2 = {
   "compatible-with": "compatibility",
   when_to_use: "description"
@@ -53285,7 +53319,7 @@ var SecurityChecksSchema2 = attach2(securityChecksIssues2);
 var DisclosureMarkersSchema2 = attach2(disclosureMarkersIssues2);
 var UniversalFoldsSchema2 = attach2(universalFoldsIssues2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/skill-frontmatter.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/skill-frontmatter.js
 var SKILL_FRONTMATTER_BASE_REQUIRED2 = ["name", "description"];
 var SKILL_FRONTMATTER_OVERLAY_REQUIRED2 = [
   "allowed-tools",
@@ -53458,7 +53492,7 @@ function skillFrontmatterIssues2(artifact) {
 }
 var SkillFrontmatterSchema3 = attach2(skillFrontmatterIssues2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/plugin-manifest.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/plugin-manifest.js
 var PLUGIN_MANIFEST_BASE_REQUIRED2 = ["name"];
 var PLUGIN_MANIFEST_OVERLAY_REQUIRED2 = [
   "version",
@@ -53580,7 +53614,7 @@ function pluginManifestIssues2(artifact) {
 }
 var PluginManifestSchema2 = attach2(pluginManifestIssues2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/agent-definition.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/agent-definition.js
 var AGENT_DEFINITION_BASE_REQUIRED2 = ["name", "description"];
 var AGENT_DEFINITION_OVERLAY_REQUIRED2 = [
   "tools",
@@ -53697,7 +53731,7 @@ function agentDefinitionIssues2(artifact) {
 }
 var AgentDefinitionSchema2 = attach2(agentDefinitionIssues2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/mcp-config.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/mcp-config.js
 var MCP_CONFIG_BASE_REQUIRED2 = ["name", "command", "args", "transport", "env"];
 var MCP_CONFIG_OVERLAY_REQUIRED2 = ["description", "version", "enabled"];
 var MCP_CONFIG_REQUIRED_FIELDS2 = [
@@ -53792,7 +53826,7 @@ function mcpConfigIssues2(artifact) {
 }
 var McpConfigSchema2 = attach2(mcpConfigIssues2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/hook-config.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/hook-config.js
 var HOOK_CONFIG_BASE_REQUIRED2 = ["event", "matcher", "type", "command"];
 var HOOK_CONFIG_OVERLAY_REQUIRED2 = [
   "description",
@@ -53915,7 +53949,7 @@ function hookConfigIssues2(artifact) {
 }
 var HookConfigSchema2 = attach2(hookConfigIssues2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.10.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-catalog.js
+// node_modules/.pnpm/@intentsolutions+core@0.11.1/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-catalog.js
 var MARKETPLACE_CATALOG_BASE_REQUIRED2 = ["name", "owner", "plugins"];
 var MARKETPLACE_CATALOG_OVERLAY_REQUIRED2 = [
   "version",
