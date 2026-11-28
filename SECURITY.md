@@ -111,3 +111,20 @@ evidence-controlled cache, mirror or root paths. The patch is hash-bound in
 `pnpm-lock.yaml` and the harness manifest; actual dependency-bootstrap regressions
 in `tests/tuf-cache.test.ts` reproduce alias substitution and failed replacement.
 No crypto check, CodeQL rule, scanner scope or required check is disabled.
+
+
+## Actions SDK dependency boundary
+
+The enforcing source upgrades to `@actions/core@3.0.1`. Its pinned local patch
+opens an existing runner output file once for append, without creating a missing
+file or following a substituted symlink, and writes through the same descriptor.
+The HTTP client's pinned `undici@6.29.1` patch binds WebSocket negotiation to the
+literal public GUID required by RFC 6455 rather than its mutable CommonJS export.
+SHA-1 remains solely the protocol-mandated handshake digest; evidence verification
+continues through the Sigstore verifier. No scanner rule or alert is suppressed.
+
+Both third-party MIT notices are retained. Hash-bound pnpm patches carry local
+modification comments. `tests/actions-sdk.test.ts` runs the actual SDK for normal,
+missing and symlinked runner files and a real loopback WebSocket handshake with
+the constants export modified. These changes neither enroll producers nor publish
+an Action release.

@@ -1,0 +1,24 @@
+diff --git a/lib/web/websocket/connection.js b/lib/web/websocket/connection.js
+index 1197b9b650c273a62e84aa8d9db987ef2f6485b7..941c0cfd98bbcf09f75265fc93e8fc3086ecfb2f 100644
+--- a/lib/web/websocket/connection.js
++++ b/lib/web/websocket/connection.js
+@@ -1,6 +1,6 @@
+ 'use strict'
+ 
+-const { uid, states, sentCloseFrameState, emptyBuffer, opcodes } = require('./constants')
++const { states, sentCloseFrameState, emptyBuffer, opcodes } = require('./constants')
+ const {
+   kReadyState,
+   kSentClose,
+@@ -152,7 +152,10 @@ function establishWebSocketConnection (url, protocols, client, ws, onEstablish,
+       //    trailing whitespace, the client MUST _Fail the WebSocket
+       //    Connection_.
+       const secWSAccept = response.headersList.get('Sec-WebSocket-Accept')
+-      const digest = crypto.createHash('sha1').update(keyValue + uid).digest('base64')
++      // Local hardening: bind the RFC 6455 public GUID directly, rather than
++      // trusting a mutable CommonJS constants export. SHA-1 is required here
++      // for protocol negotiation; it does not authenticate evidence or users.
++      const digest = crypto.createHash('sha1').update(keyValue + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')
+       if (secWSAccept !== digest) {
+         failWebsocketConnection(ws, 'Incorrect hash received in Sec-WebSocket-Accept header.')
+         return

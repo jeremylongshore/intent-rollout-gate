@@ -22,3 +22,5 @@ src/**/*.ts
 scripts/sign-local-evidence.mjs
 pnpm-workspace.yaml
 patches/@sigstore__tuf@5.0.1.patch
+patches/@actions__core@3.0.1.patch
+patches/undici@6.29.1.patch
