@@ -96,3 +96,18 @@ We appreciate responsible disclosure. Reporters who follow this policy will rece
 - **Security reports:** <security@intentsolutions.io>
 - **General inquiries:** <jeremy@intentsolutions.io>
 - **Response time:** 24 hours for initial acknowledgment
+
+## Pinned TUF cache publication patch
+
+The unreleased enforcing source keeps `@sigstore/tuf@5.0.1` and its upstream
+TUF/cryptographic validation. The committed pnpm patch changes only bootstrap
+seed-file publication: write into a private staging directory, then atomically
+replace the cache leaf. This prevents a substituted hard link or symlink from
+turning a bootstrap write into truncation of an unrelated file. Forced bootstrap
+retains its replacement behavior, and failed publication preserves prior bytes.
+
+The adapter still creates a fresh owner-only cache per load and admits no
+evidence-controlled cache, mirror or root paths. The patch is hash-bound in
+`pnpm-lock.yaml` and the harness manifest; actual dependency-bootstrap regressions
+in `tests/tuf-cache.test.ts` reproduce alias substitution and failed replacement.
+No crypto check, CodeQL rule, scanner scope or required check is disabled.

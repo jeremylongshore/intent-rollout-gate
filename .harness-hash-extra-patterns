@@ -20,3 +20,5 @@ src/**/*.ts
 
 # Offline self-consumer producer: exact Statement signing and no public witnesses.
 scripts/sign-local-evidence.mjs
+pnpm-workspace.yaml
+patches/@sigstore__tuf@5.0.1.patch
