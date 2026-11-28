@@ -1,0 +1,25 @@
+diff --git a/lib/file-command.js b/lib/file-command.js
+index c1d9bf42816210eab0740f65bf5b47a9fdf7453d..601640b86426c096ed284e4b4a9b314ed362f9ed 100644
+--- a/lib/file-command.js
++++ b/lib/file-command.js
+@@ -10,12 +10,15 @@ export function issueFileCommand(command, message) {
+     if (!filePath) {
+         throw new Error(`Unable to find environment variable for file command ${command}`);
+     }
+-    if (!fs.existsSync(filePath)) {
+-        throw new Error(`Missing file at path: ${filePath}`);
++    // Local hardening: open the existing runner file once, never create it or
++    // follow a substituted symlink, and append through that same descriptor.
++    const fd = fs.openSync(filePath, fs.constants.O_WRONLY | fs.constants.O_APPEND | (fs.constants.O_NOFOLLOW ?? 0));
++    try {
++        if (!fs.fstatSync(fd).isFile()) throw new Error(`Not a regular runner file: ${filePath}`);
++        fs.writeFileSync(fd, `${toCommandValue(message)}${os.EOL}`, { encoding: 'utf8' });
++    } finally {
++        fs.closeSync(fd);
+     }
+-    fs.appendFileSync(filePath, `${toCommandValue(message)}${os.EOL}`, {
+-        encoding: 'utf8'
+-    });
+ }
+ export function prepareKeyValueMessage(key, value) {
+     const delimiter = `ghadelimiter_${crypto.randomUUID()}`;

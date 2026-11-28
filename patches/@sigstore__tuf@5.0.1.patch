@@ -1,0 +1,43 @@
+diff --git a/dist/client.js b/dist/client.js
+index a170af40a0a28ceffb91c7819a7ec3de83ac569c..9194e8f077606b9c3a55dbe1ec4a0c1177b33fdc 100644
+--- a/dist/client.js
++++ b/dist/client.js
+@@ -80,7 +80,7 @@ function seedCache({ cachePath, mirrorURL, tufRootPath, forceInit, }) {
+     /* istanbul ignore else */
+     if (!fs_1.default.existsSync(cachedRootPath) || forceInit) {
+         if (tufRootPath) {
+-            fs_1.default.copyFileSync(tufRootPath, cachedRootPath);
++            seedFileAtomically(cachedRootPath, fs_1.default.readFileSync(tufRootPath));
+         }
+         else {
+             const seeds = require('../seeds.json');
+@@ -91,14 +91,27 @@ function seedCache({ cachePath, mirrorURL, tufRootPath, forceInit, }) {
+                     message: `No root.json found for mirror: ${mirrorURL}`,
+                 });
+             }
+-            fs_1.default.writeFileSync(cachedRootPath, Buffer.from(repoSeed['root.json'], 'base64'));
++            seedFileAtomically(cachedRootPath, Buffer.from(repoSeed['root.json'], 'base64'));
+             // Copy any seed targets into the cache
+             Object.entries(repoSeed.targets).forEach(([targetName, target]) => {
+-                fs_1.default.writeFileSync(path_1.default.join(cachePath, TARGETS_DIR_NAME, targetName), Buffer.from(target, 'base64'));
++                seedFileAtomically(path_1.default.join(cachePath, TARGETS_DIR_NAME, targetName), Buffer.from(target, 'base64'));
+             });
+         }
+     }
+ }
++// Local integration patch: publish seed bytes with atomic leaf replacement.
++// Preserve TUF validation and bootstrap selection; never truncate an aliased file.
++function seedFileAtomically(destination, bytes) {
++    const directory = fs_1.default.mkdtempSync(path_1.default.join(path_1.default.dirname(destination), '.sigstore-seed-'));
++    try {
++        const staged = path_1.default.join(directory, 'seed');
++        fs_1.default.writeFileSync(staged, bytes, { flag: 'wx', mode: 0o600 });
++        fs_1.default.renameSync(staged, destination);
++    }
++    finally {
++        fs_1.default.rmSync(directory, { recursive: true, force: true });
++    }
++}
+ function initClient(options) {
+     const config = {
+         fetchTimeout: options.timeout,
