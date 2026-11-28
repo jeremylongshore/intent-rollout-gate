@@ -626,7 +626,6 @@ TypeScript 7, esbuild upgrade and audit-harness 2 development dependency while
 applying the verifier's documented Node engine floor. Required hosted tests and
 six bundled-entry fixture cases must pass on the final source head before merge.
 
-
 ## Current source qualification — 2026-11-28
 
 The source-only maintenance candidate at `1ea498a` passed 184 tests in 14 files,

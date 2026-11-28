@@ -112,7 +112,6 @@ evidence-controlled cache, mirror or root paths. The patch is hash-bound in
 in `tests/tuf-cache.test.ts` reproduce alias substitution and failed replacement.
 No crypto check, CodeQL rule, scanner scope or required check is disabled.
 
-
 ## Actions SDK dependency boundary
 
 The enforcing source upgrades to `@actions/core@3.0.1`. Its pinned local patch
