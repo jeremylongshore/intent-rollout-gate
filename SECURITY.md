@@ -116,7 +116,12 @@ No crypto check, CodeQL rule, scanner scope or required check is disabled.
 
 The enforcing source upgrades to `@actions/core@3.0.1`. Its pinned local patch
 opens an existing runner output file once for append, without creating a missing
-file or following a substituted symlink, and writes through the same descriptor.
+file, and writes through the same descriptor. When Node exposes `O_NOFOLLOW`,
+the patch also refuses a substituted symlink. Platforms without that flag retain
+the no-create and same-descriptor guarantees; symlink refusal is not established
+there. The symlink regression is skipped on Windows and is not Windows
+qualification evidence.
+
 The HTTP client's pinned `undici@6.29.1` patch binds WebSocket negotiation to the
 literal public GUID required by RFC 6455 rather than its mutable CommonJS export.
 SHA-1 remains solely the protocol-mandated handshake digest; evidence verification
