@@ -217,14 +217,14 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 ```bash
 pnpm install --frozen-lockfile
 pnpm run check        # format:check (prettier) + typecheck + vitest unit tests
-pnpm run build        # esbuild bundle src/main.ts → dist/index.js (node22.22 target; supported Node22.22.2+,24.15+ or26+)
+pnpm run build        # esbuild bundle src/main.ts → dist/index.js (node22.22 target; supported Node `^22.22.2 || ^24.15.0 || >=26.0.0`)
 pnpm run dist:check   # rebuild + git diff --exit-code dist/
 ```
 
 `dist/index.js` is **committed** (GitHub Actions convention) and CI fails any
 PR whose dist is out of sync with `src/`. The runtime declared in `action.yml`
 is `node24`; the unreleased enforcing bundle targets Node 22.22 and requires
-Node 22.22.2+, 24.15+ or 26+. This is an explicit runtime migration from the
+Node `^22.22.2 || ^24.15.0 || >=26.0.0`. This is an explicit runtime migration from the
 published Node 20-compatible line, not a change to existing immutable artifacts.
 
 **Thin-shell rule:** this repo must never re-implement gate semantics, policy

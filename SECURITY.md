@@ -77,7 +77,7 @@ When contributing to this project:
 
 - Never hardcode credentials or secrets; never commit `.env` files (`.gitignore` covers this)
 - Validate all input at system boundaries — the gate reads bundles + policy from paths the user supplies; symlink traversal + path-escape are real concerns
-- Keep dependencies up to date (the unreleased enforcing source requires Node 22.22.2+, 24.15+ or 26+; published legacy artifacts retain their existing runtime contract)
+- Keep dependencies up to date (the unreleased enforcing source requires Node `^22.22.2 || ^24.15.0 || >=26.0.0`; published legacy artifacts retain their existing runtime contract)
 - Use HTTPS for all external communication (cosign / Rekor / Fulcio)
 - Follow the principle of least privilege — the action should request the narrowest GitHub token permissions that let it post a PR comment + status check
 - Do not log sensitive information — credential redaction is a CISO binding (architecture doc § 5.4)

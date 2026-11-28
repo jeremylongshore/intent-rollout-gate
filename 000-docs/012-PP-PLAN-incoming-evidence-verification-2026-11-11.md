@@ -625,3 +625,36 @@ The source reconciliation retains the current kernel 0.11.1, Zod patch,
 TypeScript 7, esbuild upgrade and audit-harness 2 development dependency while
 applying the verifier's documented Node engine floor. Required hosted tests and
 six bundled-entry fixture cases must pass on the final source head before merge.
+
+
+## Current source qualification — 2026-11-28
+
+The source-only maintenance candidate at `1ea498a` passed 184 tests in 14 files,
+with 90.57% line, 86.21% branch and 100% function coverage. Build, committed-dist
+reproducibility and protected-file verification passed. Its committed bundle
+SHA256 is `649cdd9cd87459ddc2580296ad2e20cf54d88766d340c13b75975d910dcc88ae`.
+Earlier qualification figures above remain historical receipts for their own
+snapshots. Hosted CI must qualify the final head separately.
+
+The SDK upgrade trial described above has now been superseded by the pinned
+Actions 3.0.1 and Undici 6.29.1 patches documented in SECURITY.md. Actual SDK
+controls cover existing/missing/symlinked output files and wire-level RFC 6455
+interoperability even if the CommonJS GUID export is modified. The TUF cache
+patch has separate real bootstrap regression controls. No alert was dismissed
+and no scanner scope or required check was changed.
+
+Every row authenticates under externally configured trust. Kernel gate-result
+rows additionally satisfy schema, supported URI and subject/input binding;
+malformed authenticated advisory rows retain their documented drop behavior.
+The signed-row transport is a local verifier input wrapper around canonical
+kernel Statements, not a new predicate URI or a replacement kernel schema.
+The bundle's enforcing entry has no unsigned fallback; the explicitly retained
+legacy `run()` API and immutable v0.3.2 release are separate paths.
+
+The unreleased source engine range is exactly
+`^22.22.2 || ^24.15.0 || >=26.0.0`. Odd Node majors below 26 are excluded.
+The owner's backlog approval authorizes this source landing. It does not ratify
+an enforcing release, amend production trust or complete the wider migration;
+those still require the decision/release boundary documented above, including
+checking the actual self-hosted runner version rather than assuming node24
+implies 24.15 or newer.
