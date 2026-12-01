@@ -28,12 +28,7 @@ export interface RefinerAdvisoryRow {
   readonly skillVersionId: string;
   /** Observed behavioral-dimension delta (Pareto-dominance surface). */
   readonly behavioralDelta: number;
-  /**
-   * Rekor transparency-log reference for the row, or `null` when the row was
-   * signed staging-first (skill-refiner-pass/v1 runs in `sigstore_staging`
-   * until the DR-082 Q3 production triggers hold, so `rekor_log_index` is
-   * typically null). Rendered as `staging` when null.
-   */
+  /** Usable Rekor index reported by the statement, when present. */
   readonly rekorRef: string | null;
 }
 
@@ -134,12 +129,14 @@ export function renderSummary(
         `(does not affect the ship/no-ship decision).`,
       "",
     );
-    lines.push("| Verdict | SkillVersion | Behavioral Δ | Rekor |");
+    lines.push(
+      "| Verdict | SkillVersion | Behavioral Δ | Reported Rekor index |",
+    );
     lines.push("| --- | --- | --- | --- |");
     for (const row of refinerRows) {
       lines.push(
         `| ${esc(row.verdict)} | ${code(row.skillVersionId)} | ` +
-          `${row.behavioralDelta} | ${row.rekorRef === null ? "staging" : code(row.rekorRef)} |`,
+          `${row.behavioralDelta} | ${row.rekorRef === null ? "unavailable" : code(row.rekorRef)} |`,
       );
     }
     lines.push("");

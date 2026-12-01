@@ -65398,11 +65398,13 @@ function renderSummary(decision, reasons, result, refinerRows = []) {
       `**${accepted}** accepted refinement${accepted === 1 ? "" : "s"} attested (does not affect the ship/no-ship decision).`,
       ""
     );
-    lines.push("| Verdict | SkillVersion | Behavioral \u0394 | Rekor |");
+    lines.push(
+      "| Verdict | SkillVersion | Behavioral \u0394 | Reported Rekor index |"
+    );
     lines.push("| --- | --- | --- | --- |");
     for (const row of refinerRows) {
       lines.push(
-        `| ${esc2(row.verdict)} | ${code(row.skillVersionId)} | ${row.behavioralDelta} | ${row.rekorRef === null ? "staging" : code(row.rekorRef)} |`
+        `| ${esc2(row.verdict)} | ${code(row.skillVersionId)} | ${row.behavioralDelta} | ${row.rekorRef === null ? "unavailable" : code(row.rekorRef)} |`
       );
     }
     lines.push("");
@@ -66082,7 +66084,7 @@ function extractRefinerPassRows(bundle) {
     }
     const body = parsed.data;
     const stmtRekor = row.rekor_log_index;
-    const rekorRef = typeof stmtRekor === "number" && Number.isFinite(stmtRekor) ? String(stmtRekor) : null;
+    const rekorRef = typeof stmtRekor === "number" && Number.isSafeInteger(stmtRekor) && stmtRekor >= 0 ? String(stmtRekor) : null;
     out.push({
       verdict: body.verdict,
       skillVersionId: body.skill_version_id,
