@@ -1147,7 +1147,7 @@ describe("extractRefinerPassRows — validate-and-project (r8ir.1)", () => {
     const accept = rows.find((r) => r.verdict === "accept");
     expect(accept?.skillVersionId).toBe("018f6b1e-7c00-7aaa-8bbb-000000000001");
     expect(accept?.behavioralDelta).toBe(0.12);
-    // staging-first predicate → no rekor_log_index on the fixture body → null
+    // The fixture statement omits rekor_log_index.
     expect(accept?.rekorRef).toBeNull();
   });
 
@@ -1178,7 +1178,17 @@ describe("extractRefinerPassRows — validate-and-project (r8ir.1)", () => {
     expect(extractRefinerPassRows({ no: "rows" })).toEqual([]);
   });
 
-  it("surfaces the Rekor index as a string when the STATEMENT carries rekor_log_index (envelope-time metadata, not the body)", () => {
+  it.each([
+    [0, "0"],
+    [1809941980, "1809941980"],
+    [Number.MAX_SAFE_INTEGER, String(Number.MAX_SAFE_INTEGER)],
+    [undefined, null],
+    [null, null],
+    [-1, null],
+    [0.5, null],
+    [Number.MAX_SAFE_INTEGER + 1, null],
+    ["42", null],
+  ])("projects reported Rekor index %s as %s", (index, expected) => {
     const rows = extractRefinerPassRows([
       {
         _type: "https://in-toto.io/Statement/v1",
@@ -1189,7 +1199,7 @@ describe("extractRefinerPassRows — validate-and-project (r8ir.1)", () => {
         // rekor_log_index lives on the STATEMENT (sibling to predicate) — the
         // signed body schema is .strict() and rejects it; the Rekor reference is
         // envelope-time verification metadata, not a determinant of the body.
-        rekor_log_index: 1809941980,
+        rekor_log_index: index,
         predicate: {
           verdict: "accept",
           reason: ["ok"],
@@ -1212,7 +1222,7 @@ describe("extractRefinerPassRows — validate-and-project (r8ir.1)", () => {
       },
     ]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.rekorRef).toBe("1809941980");
+    expect(rows[0]?.rekorRef).toBe(expected);
   });
 });
 
@@ -1276,9 +1286,11 @@ describe("renderSummary — advisory Skill Refiner section (r8ir.1)", () => {
     // 1 accept of the 2 rows; explicitly states it does not affect the decision
     expect(md).toContain("**1** accepted refinement attested");
     expect(md).toContain("does not affect the ship/no-ship decision");
-    expect(md).toContain("| Verdict | SkillVersion | Behavioral Δ | Rekor |");
     expect(md).toContain(
-      "| accept | <code>018f6b1e&#45;7c00&#45;7aaa&#45;8bbb&#45;000000000001</code> | 0.12 | staging |",
+      "| Verdict | SkillVersion | Behavioral Δ | Reported Rekor index |",
+    );
+    expect(md).toContain(
+      "| accept | <code>018f6b1e&#45;7c00&#45;7aaa&#45;8bbb&#45;000000000001</code> | 0.12 | unavailable |",
     );
     expect(md).toContain(
       "| reject | <code>018f6b1e&#45;7c00&#45;7aaa&#45;8bbb&#45;000000000003</code> | 0.004 | <code>1809941980</code> |",

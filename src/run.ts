@@ -419,11 +419,12 @@ export function extractRefinerPassRows(bundle: unknown): RefinerAdvisoryRow[] {
     // The Rekor reference is envelope-time metadata — it lives on the STATEMENT
     // (sibling to `predicate`), NOT in the signed determinant body (which is
     // `.strict()` and carries no timestamp/log fields per the kernel spec).
-    // skill-refiner-pass/v1 is staging-first (`rekor_log_index` is null until the
-    // DR-082 Q3 production triggers hold), so this is typically null → "staging".
+    // An absent index does not identify a log or a signing environment.
     const stmtRekor = (row as { rekor_log_index?: unknown }).rekor_log_index;
     const rekorRef =
-      typeof stmtRekor === "number" && Number.isFinite(stmtRekor)
+      typeof stmtRekor === "number" &&
+      Number.isSafeInteger(stmtRekor) &&
+      stmtRekor >= 0
         ? String(stmtRekor)
         : null;
     out.push({
