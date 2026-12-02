@@ -1,0 +1,111 @@
+name: Signed release gate (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      signed-artifact-id:
+        description: Immutable ID of an artifact from this caller run with signed-rows.json at its root. Requires verification-policy-json.
+        required: true
+        type: string
+      expected-source-commit:
+        description: Optional exact 40-character Git commit from protected caller configuration for externally sourced evidence. Signed mode defaults to the checked-out release commit.
+        required: false
+        type: string
+        default: ""
+      verification-policy-json:
+        description: Caller-reviewed signer policy JSON. Supply it independently of the artifact.
+        required: true
+        type: string
+      policy-path:
+        description: Path to the release policy JSON in the calling repository.
+        required: true
+        type: string
+      fail-on-block:
+        description: Set false to report policy blocks. Authentication or source binding failure always fails the job.
+        required: false
+        type: boolean
+        default: true
+    outputs:
+      decision:
+        description: allow or block, from the rollout gate.
+        value: ${{ jobs.signed-gate.outputs.decision }}
+      reasons:
+        description: JSON array of blocking reasons (empty on allow).
+        value: ${{ jobs.signed-gate.outputs.reasons }}
+
+permissions:
+  contents: read
+
+jobs:
+  signed-gate:
+    name: Verify signed evidence and evaluate the release policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      decision: ${{ steps.bind.outputs.decision || 'block' }}
+      reasons: ${{ steps.bind.outputs.reasons || '["Signed release authentication or revision binding failed"]' }}
+    steps:
+      - name: Require a single caller artifact and independent signer policy
+        env:
+          ARTIFACT_ID: ${{ inputs.signed-artifact-id }}
+          TRUST: ${{ inputs.verification-policy-json }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ || -z "$TRUST" ]]; then
+            echo "::error::Provide one numeric artifact ID and an independent signer policy."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ inputs.signed-artifact-id }}
+          path: ${{ runner.temp }}/signed-release-input
+          merge-multiple: true
+
+      - name: Authenticate signed rows and evaluate the release policy
+        id: gate
+        uses: jeremylongshore/intent-rollout-gate@cd711f9096781655166f9867dc83784063758ca5 # v1.0.0
+        with:
+          bundle-path: ${{ runner.temp }}/signed-release-input/signed-rows.json
+          verification-policy-json: ${{ inputs.verification-policy-json }}
+          policy-path: ${{ inputs.policy-path }}
+          fail-on-block: ${{ inputs.fail-on-block && 'true' || 'false' }}
+
+      - name: Bind authenticated rows to the reviewed source revision
+        id: bind
+        if: ${{ !cancelled() && (steps.gate.outcome == 'success' || steps.gate.outcome == 'failure') }}
+        env:
+          STATUS: ${{ steps.gate.outputs.verification-status }}
+          DECISION: ${{ steps.gate.outputs.decision }}
+          REASONS: ${{ steps.gate.outputs.reasons }}
+          EXPECTED: ${{ inputs.expected-source-commit }}
+          SIGNED_ROWS: ${{ runner.temp }}/signed-release-input/signed-rows.json
+        run: |
+          set -euo pipefail
+          test "$STATUS" = verified
+          export EXPECTED="${EXPECTED:-$(git rev-parse --verify 'HEAD^{commit}')}"
+          python3 - <<'PYTHON'
+          import base64, json, os, re
+          from pathlib import Path
+          expected = os.environ["EXPECTED"]
+          if not re.fullmatch("[0-9a-f]{40}", expected):
+              raise SystemExit("Expected a full source commit from protected release configuration")
+          rows = json.loads(Path(os.environ["SIGNED_ROWS"]).read_bytes())["rows"]
+          if not rows:
+              raise SystemExit("Missing authenticated release rows")
+          for row in rows:
+              payload = base64.b64decode(row["dsseEnvelope"]["payload"], validate=True)
+              if json.loads(payload)["predicate"].get("commit_sha") != expected:
+                  raise SystemExit("Authenticated row does not bind the reviewed source revision")
+          decision = os.environ["DECISION"]
+          reasons = json.loads(os.environ["REASONS"])
+          if decision not in ("allow", "block") or not isinstance(reasons, list):
+              raise SystemExit("Invalid rollout decision outputs")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"decision={decision}", file=output)
+              print("reasons=" + json.dumps(reasons, separators=(",", ":")), file=output)
+          PYTHON

@@ -1,36 +1,17 @@
-# Copy to .github/workflows/release.yml in the repository you are gating.
-# Pushing a v* tag runs your gates, assembles the Evidence Bundle, and lets
-# intent-rollout-gate decide allow or block with your release policy.
-# Adoption guide: docs/release-gate.md in jeremylongshore/intent-rollout-gate.
-name: release
-
-on:
-  push:
-    tags: ["v*"]
-
-permissions:
-  contents: read
-
+# Add this job to the caller's release workflow after its signed-evidence job.
+# signed-evidence uploads signed-rows.json at the artifact root in this run
+# and exposes the upload-artifact action's artifact-id as its job output.
 jobs:
   release-gate:
-    # Pinned by full commit SHA. To move to a newer commit, resolve it with:
-    #   gh api repos/jeremylongshore/intent-rollout-gate/commits/main --jq .sha
-    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml@79de18f5fd667321d9985cc63fbeaadbe8e6e311 # main after #80 (audit-harness 1.5.1, sha512-verified)
+    needs: signed-evidence
+    permissions:
+      contents: read
+    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate-v1.yml@<reviewed-full-workflow-sha>
     with:
+      signed-artifact-id: ${{ needs.signed-evidence.outputs.artifact-id }}
+      verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
       policy-path: .github/rollout/release-policy.json
-      setup-command: npm ci
-      # The emitter defaults to @intentsolutions/audit-harness 1.5.1, refused unless
-      # its tarball matches the pinned sha512. To use a newer release, set both:
-      # audit-harness-version: <version>
-      # audit-harness-integrity: <npm view @intentsolutions/audit-harness@<version> dist.integrity>
-      # One command per line; each prints one gate-result JSON envelope.
-      gate-commands: |
-        npx --no-install audit-harness verify --json
-        # Add one line per gate. Anything that prints a gate-result envelope works,
-        # including your own scripts: {"gate_id":"<tool>:ci:<gate>","result":"PASS",
-        # "input_hash":"sha256:<64 hex>","policy_hash":"sha256:<64 hex>"}
 
-  # Downstream jobs (publish, deploy, GitHub Release) wait on the decision:
-  # publish:
-  #   needs: [release-gate]
-  #   if: needs.release-gate.outputs.decision == 'allow'
+  # Gate a subsequent publish or deploy job with both:
+  # needs: release-gate
+  # if: needs.release-gate.outputs.decision == 'allow'

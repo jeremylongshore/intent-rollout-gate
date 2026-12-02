@@ -129,12 +129,12 @@ jobs:
 
 ### Gate a tag release
 
-[`docs/release-gate.md`](docs/release-gate.md) documents a reusable workflow,
-`.github/workflows/release-gate.yml`. On a `v*` tag it runs your gates,
-assembles the bundle with `emit-evidence --append-to`, and runs this action
-with a release policy. Every action in it is pinned by full SHA, and it needs
-no secrets. Copy [`docs/examples/release.yml`](docs/examples/release.yml) to adopt it. A
-self-test workflow runs it against synthetic fixtures on every pull request.
+Use the [reusable release gate](docs/release-gate.md) to authenticate signed
+evidence uploaded by a producer in the same workflow run. It checks each row
+against your protected signer policy and expected source commit before
+reporting the rollout decision. The [caller example](docs/examples/release.yml)
+shows the job dependency and inputs. The workflow pins the released v1.0.0
+Action by full commit SHA.
 
 For generic report promotion, make the report and its lineage evidence one
 explicit hand-off. The report file is kept unsigned and local; the Evidence
