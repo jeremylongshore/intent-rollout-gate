@@ -69,6 +69,7 @@ jobs:
     with:
       signed-artifact-id: ${{ needs.signed-fixture.outputs.artifact-id }}
       policy-path: tests/fixtures/release-gate/policy.json
+      expected-source-commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
       # Offline fixture key, pinned independently from the supplied archive.
       verification-policy-json: >-
         {"kind":"key","keyHint":"synthetic-key","publicKeyPem":"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqViSWASLJIXRSlZnWsJOQNYJvQKG\nAB/nKzBG3bSXPw4sdnM+MeI4LMJhQLSXzWUdjoLoy+Qk9fVK8Pzg3q/mCw==\n-----END PUBLIC KEY-----\n","status":"active","notBefore":"2020-01-01T00:00:00Z","notAfter":"2099-01-01T00:00:00Z","requireInclusion":false}
@@ -106,8 +107,16 @@ jobs:
           1|fixture||setup
           CASES
           auth="$RUNNER_TEMP/signed-mode-auth.sh"
-          yq -e '.jobs["signed-gate"].steps[] | select(.name == "Require all rows to authenticate even in report-only mode") | .run' "$wf" > "$auth"
+          yq -e '.jobs["signed-gate"].steps[] | select(.name == "Bind authenticated rows to the reviewed source revision") | .run' "$wf" > "$auth"
+          export SIGNED_ROWS=tests/fixtures/release-gate/signed-rows.json
+          export EXPECTED=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
           STATUS=verified bash "$auth"
+          # The valid pre-signed fixture came from another source revision.
+          # Defaulting to this checkout must reject it even after authentication.
+          if STATUS=verified EXPECTED="" bash "$auth"; then
+            echo "::error::signed mode accepted evidence for a stale revision"
+            exit 1
+          fi
           for status in failed not-verified ""; do
             if STATUS="$status" bash "$auth"; then
               echo "::error::signed mode accepted an unauthenticated result"

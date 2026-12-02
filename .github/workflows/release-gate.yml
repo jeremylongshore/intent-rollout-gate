@@ -38,6 +38,11 @@ on:
         required: false
         type: string
         default: ""
+      expected-source-commit:
+        description: Optional exact 40-character Git commit from protected caller configuration for externally sourced evidence. Signed mode defaults to the checked-out release commit.
+        required: false
+        type: string
+        default: ""
       verification-policy-json:
         description: Exact signer policy from protected caller configuration, independent of the artifact. Requires signed-artifact-id.
         required: false
@@ -95,7 +100,7 @@ permissions:
 
 jobs:
   release-gate:
-    if: inputs.signed-artifact-id == '' && inputs.verification-policy-json == ''
+    if: inputs.signed-artifact-id == '' && inputs.verification-policy-json == '' && inputs.expected-source-commit == ''
     name: Gates, evidence bundle, rollout decision
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -220,13 +225,13 @@ jobs:
           if-no-files-found: warn
 
   signed-gate:
-    if: inputs.signed-artifact-id != '' || inputs.verification-policy-json != ''
+    if: inputs.signed-artifact-id != '' || inputs.verification-policy-json != '' || inputs.expected-source-commit != ''
     name: Verify signed evidence and evaluate the release policy
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      decision: ${{ steps.gate.outputs.decision }}
-      reasons: ${{ steps.gate.outputs.reasons }}
+      decision: ${{ steps.bind.outcome == 'success' && steps.gate.outputs.decision || 'block' }}
+      reasons: ${{ steps.bind.outcome == 'success' && steps.gate.outputs.reasons || '["Signed release authentication or revision binding failed"]' }}
     steps:
       - name: Require a single caller artifact and independent signer policy
         env:
@@ -260,7 +265,28 @@ jobs:
           policy-path: ${{ inputs.policy-path }}
           fail-on-block: ${{ inputs.fail-on-block && 'true' || 'false' }}
 
-      - name: Require all rows to authenticate even in report-only mode
+      - name: Bind authenticated rows to the reviewed source revision
+        id: bind
+        if: ${{ !cancelled() && (steps.gate.outcome == 'success' || steps.gate.outcome == 'failure') }}
         env:
           STATUS: ${{ steps.gate.outputs.verification-status }}
-        run: test "$STATUS" = verified
+          EXPECTED: ${{ inputs.expected-source-commit }}
+          SIGNED_ROWS: ${{ runner.temp }}/signed-release-input/signed-rows.json
+        run: |
+          set -euo pipefail
+          test "$STATUS" = verified
+          export EXPECTED="${EXPECTED:-$(git rev-parse --verify 'HEAD^{commit}')}"
+          python3 - <<'PYTHON'
+          import base64, json, os, re
+          from pathlib import Path
+          expected = os.environ["EXPECTED"]
+          if not re.fullmatch("[0-9a-f]{40}", expected):
+              raise SystemExit("Expected a full source commit from protected release configuration")
+          rows = json.loads(Path(os.environ["SIGNED_ROWS"]).read_bytes())["rows"]
+          if not rows:
+              raise SystemExit("Missing authenticated release rows")
+          for row in rows:
+              payload = base64.b64decode(row["dsseEnvelope"]["payload"], validate=True)
+              if json.loads(payload)["predicate"].get("commit_sha") != expected:
+                  raise SystemExit("Authenticated row does not bind the reviewed source revision")
+          PYTHON
