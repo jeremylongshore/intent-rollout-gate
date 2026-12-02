@@ -11,6 +11,26 @@ permissions:
   contents: read
 
 jobs:
+  legacy-ship:
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      policy-path: tests/fixtures/release-gate/policy.json
+      gate-commands: |
+        # each line prints one gate-result envelope, as a real gate's --json would
+        cat tests/fixtures/release-gate/gate-pass-1.json
+        cat tests/fixtures/release-gate/gate-pass-2.json
+      artifact-name: release-gate-self-test-ship
+
+  legacy-no-ship:
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      policy-path: tests/fixtures/release-gate/policy.json
+      gate-commands: |
+        cat tests/fixtures/release-gate/gate-pass-1.json
+        cat tests/fixtures/release-gate/gate-fail.json; exit 1
+      fail-on-block: false
+      artifact-name: release-gate-self-test-no-ship
+
   signed-fixture:
     name: Upload pre-signed synthetic input
     runs-on: ubuntu-24.04
@@ -29,7 +49,7 @@ jobs:
 
   signed-ship:
     needs: signed-fixture
-    uses: ./.github/workflows/release-gate.yml
+    uses: ./.github/workflows/release-gate-v1.yml
     with:
       signed-artifact-id: ${{ needs.signed-fixture.outputs.artifact-id }}
       policy-path: tests/fixtures/release-gate/policy.json
@@ -40,7 +60,7 @@ jobs:
 
   no-ship:
     needs: signed-fixture
-    uses: ./.github/workflows/release-gate.yml
+    uses: ./.github/workflows/release-gate-v1.yml
     with:
       signed-artifact-id: ${{ needs.signed-fixture.outputs.artifact-id }}
       policy-path: tests/fixtures/release-gate/missing-gate-policy.json
@@ -62,12 +82,14 @@ jobs:
       - name: Require signed inputs and verify the authenticated release revision
         run: |
           set -euo pipefail
-          wf=.github/workflows/release-gate.yml
+          wf=.github/workflows/release-gate-v1.yml
           guard="$RUNNER_TEMP/signed-mode-inputs.sh"
           yq -e '.jobs["signed-gate"].steps[] | select(.name == "Require a single caller artifact and independent signer policy") | .run' "$wf" > "$guard"
           yq -o=json '.' "$wf" | jq -e '
             (.jobs | keys == ["signed-gate"]) and
             (.jobs["signed-gate"] | has("if") | not) and
+            ([.jobs["signed-gate"].steps[] | select(.uses? | strings | startswith("actions/download-artifact@"))
+              | .with | keys] == [["artifact-ids","merge-multiple","path"]]) and
             (.on.workflow_call.inputs | .["signed-artifact-id"].required and
               .["verification-policy-json"].required and (has("gate-commands") | not))'
           ARTIFACT_ID=1 TRUST=fixture bash "$guard"
@@ -86,19 +108,26 @@ jobs:
           yq -e '.jobs["signed-gate"].steps[] | select(.name == "Bind authenticated rows to the reviewed source revision") | .run' "$wf" > "$auth"
           export SIGNED_ROWS=tests/fixtures/release-gate/signed-rows.json
           export EXPECTED=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-          STATUS=verified bash "$auth"
+          export DECISION=allow REASONS='[]'
+          output="$RUNNER_TEMP/bound-decision"
+          GITHUB_OUTPUT="$output" STATUS=verified bash "$auth"
+          grep -Fxq 'decision=allow' "$output"
+          grep -Fxq 'reasons=[]' "$output"
+          : > "$output"
           # The valid pre-signed fixture came from another source revision.
           # Defaulting to this checkout must reject it even after authentication.
-          if STATUS=verified EXPECTED="" bash "$auth"; then
+          if GITHUB_OUTPUT="$output" STATUS=verified EXPECTED="" bash "$auth"; then
             echo "::error::signed mode accepted evidence for a stale revision"
             exit 1
           fi
+          [[ ! -s "$output" ]]
           for status in failed not-verified ""; do
-            if STATUS="$status" bash "$auth"; then
+            if GITHUB_OUTPUT="$output" STATUS="$status" bash "$auth"; then
               echo "::error::signed mode accepted an unauthenticated result"
               exit 1
             fi
           done
+          [[ ! -s "$output" ]]
 
       - name: Supply an unsigned bundle to the released verifier in report-only mode
         id: unsigned
@@ -125,18 +154,21 @@ jobs:
 
   assert:
     name: Assert both decisions
-    needs: [signed-ship, no-ship]
+    needs: [signed-ship, no-ship, legacy-ship, legacy-no-ship]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Assert signed allow and the missing required gate
         env:
+          LEGACY_ALLOW: ${{ needs.legacy-ship.outputs.decision }}
+          LEGACY_BLOCK: ${{ needs.legacy-no-ship.outputs.decision }}
           SIGNED_DECISION: ${{ needs.signed-ship.outputs.decision }}
           SIGNED_REASONS: ${{ needs.signed-ship.outputs.reasons }}
           NO_SHIP_DECISION: ${{ needs.no-ship.outputs.decision }}
           NO_SHIP_REASONS: ${{ needs.no-ship.outputs.reasons }}
         run: |
           set -euo pipefail
+          [[ "$LEGACY_ALLOW" == allow && "$LEGACY_BLOCK" == block ]]
           [[ "$SIGNED_DECISION" == "allow" && "$SIGNED_REASONS" == "[]" ]]
           [[ "$NO_SHIP_DECISION" == "block" ]]
           [[ "$NO_SHIP_REASONS" == *"synth:ci:missing"* ]]

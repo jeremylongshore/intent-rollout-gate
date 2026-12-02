@@ -6,7 +6,7 @@ jobs:
     needs: signed-evidence
     permissions:
       contents: read
-    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml@<reviewed-full-workflow-sha>
+    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate-v1.yml@<reviewed-full-workflow-sha>
     with:
       signed-artifact-id: ${{ needs.signed-evidence.outputs.artifact-id }}
       verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}

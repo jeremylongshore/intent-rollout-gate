@@ -1,12 +1,21 @@
-name: Release gate (reusable)
+name: Release gate (compatibility)
+
+# Preserve the original caller contract for both pinned and branch callers.
+# New adopters use release-gate-v1.yml to require signed evidence on every call.
 
 on:
   workflow_call:
     inputs:
+      gate-commands:
+        description: Newline-separated commands; each prints one gate-result JSON envelope on stdout. Blank lines and lines starting with '#' are skipped.
+        required: false
+        type: string
+        default: ""
       signed-artifact-id:
         description: Immutable ID of an artifact from this caller run with signed-rows.json at its root. Requires verification-policy-json.
-        required: true
+        required: false
         type: string
+        default: ""
       expected-source-commit:
         description: Optional exact 40-character Git commit from protected caller configuration for externally sourced evidence. Signed mode defaults to the checked-out release commit.
         required: false
@@ -14,89 +23,72 @@ on:
         default: ""
       verification-policy-json:
         description: Exact signer policy from protected caller configuration, independent of the artifact. Requires signed-artifact-id.
-        required: true
+        required: false
         type: string
+        default: ""
       policy-path:
         description: Path to the release policy JSON in the calling repository.
         required: true
         type: string
+      setup-command:
+        description: Optional command run once before the gates (for example `npm ci`).
+        required: false
+        type: string
+        default: ""
+      node-version:
+        description: Node.js version for the setup command and audit-harness.
+        required: false
+        type: string
+        default: "22"
+      audit-harness-version:
+        description: Exact stable npm version (MAJOR.MINOR.PATCH, no pre-release tag) of @intentsolutions/audit-harness that provides `emit-evidence --append-to` (1.5.1 or later). Changing it requires the matching audit-harness-integrity.
+        required: false
+        type: string
+        default: 1.5.1
+      audit-harness-integrity:
+        description: npm dist.integrity (sha512-...) of that version's tarball, from `npm view @intentsolutions/audit-harness@<version> dist.integrity`. The downloaded tarball must hash to exactly this value or the job fails before any harness code runs.
+        required: false
+        type: string
+        default: sha512-7TI7i8iKHNwYQ1ZPH8/23Y4Dp7z5ZBBo7HTbgihuCK4e4ZNbiCSpe/vgYRDTS0xhgk2T8mGOYFegTXWKNob8uA== # 1.5.1
+      bundle-path:
+        description: Where the assembled Evidence Bundle is written.
+        required: false
+        type: string
+        default: evidence/release-bundle.json
       fail-on-block:
         description: true fails the job on a block decision; false reports only.
         required: false
         type: boolean
         default: true
+      artifact-name:
+        description: Name of the uploaded evidence artifact.
+        required: false
+        type: string
+        default: release-evidence
     outputs:
       decision:
         description: allow or block, from the rollout gate.
-        value: ${{ jobs.signed-gate.outputs.decision }}
+        value: ${{ jobs.compatibility.outputs.decision }}
       reasons:
         description: JSON array of blocking reasons (empty on allow).
-        value: ${{ jobs.signed-gate.outputs.reasons }}
+        value: ${{ jobs.compatibility.outputs.reasons }}
 
 permissions:
   contents: read
 
 jobs:
-  signed-gate:
-    name: Verify signed evidence and evaluate the release policy
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      decision: ${{ steps.bind.outcome == 'success' && steps.gate.outputs.decision || 'block' }}
-      reasons: ${{ steps.bind.outcome == 'success' && steps.gate.outputs.reasons || '["Signed release authentication or revision binding failed"]' }}
-    steps:
-      - name: Require a single caller artifact and independent signer policy
-        env:
-          ARTIFACT_ID: ${{ inputs.signed-artifact-id }}
-          TRUST: ${{ inputs.verification-policy-json }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ || -z "$TRUST" ]]; then
-            echo "::error::Provide one numeric artifact ID and an independent signer policy."
-            exit 1
-          fi
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ inputs.signed-artifact-id }}
-          path: ${{ runner.temp }}/signed-release-input
-          merge-multiple: true
-
-      - name: Authenticate signed rows and evaluate the release policy
-        id: gate
-        uses: jeremylongshore/intent-rollout-gate@cd711f9096781655166f9867dc83784063758ca5 # v1.0.0
-        with:
-          bundle-path: ${{ runner.temp }}/signed-release-input/signed-rows.json
-          verification-policy-json: ${{ inputs.verification-policy-json }}
-          policy-path: ${{ inputs.policy-path }}
-          fail-on-block: ${{ inputs.fail-on-block && 'true' || 'false' }}
-
-      - name: Bind authenticated rows to the reviewed source revision
-        id: bind
-        if: ${{ !cancelled() && (steps.gate.outcome == 'success' || steps.gate.outcome == 'failure') }}
-        env:
-          STATUS: ${{ steps.gate.outputs.verification-status }}
-          EXPECTED: ${{ inputs.expected-source-commit }}
-          SIGNED_ROWS: ${{ runner.temp }}/signed-release-input/signed-rows.json
-        run: |
-          set -euo pipefail
-          test "$STATUS" = verified
-          export EXPECTED="${EXPECTED:-$(git rev-parse --verify 'HEAD^{commit}')}"
-          python3 - <<'PYTHON'
-          import base64, json, os, re
-          from pathlib import Path
-          expected = os.environ["EXPECTED"]
-          if not re.fullmatch("[0-9a-f]{40}", expected):
-              raise SystemExit("Expected a full source commit from protected release configuration")
-          rows = json.loads(Path(os.environ["SIGNED_ROWS"]).read_bytes())["rows"]
-          if not rows:
-              raise SystemExit("Missing authenticated release rows")
-          for row in rows:
-              payload = base64.b64decode(row["dsseEnvelope"]["payload"], validate=True)
-              if json.loads(payload)["predicate"].get("commit_sha") != expected:
-                  raise SystemExit("Authenticated row does not bind the reviewed source revision")
-          PYTHON
+  compatibility:
+    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml@cd711f9096781655166f9867dc83784063758ca5 # v1.0.0 compatibility workflow
+    with:
+      gate-commands: ${{ inputs.gate-commands }}
+      signed-artifact-id: ${{ inputs.signed-artifact-id }}
+      expected-source-commit: ${{ inputs.expected-source-commit }}
+      verification-policy-json: ${{ inputs.verification-policy-json }}
+      policy-path: ${{ inputs.policy-path }}
+      setup-command: ${{ inputs.setup-command }}
+      node-version: ${{ inputs.node-version }}
+      audit-harness-version: ${{ inputs.audit-harness-version }}
+      audit-harness-integrity: ${{ inputs.audit-harness-integrity }}
+      bundle-path: ${{ inputs.bundle-path }}
+      fail-on-block: ${{ inputs.fail-on-block }}
+      artifact-name: ${{ inputs.artifact-name }}
