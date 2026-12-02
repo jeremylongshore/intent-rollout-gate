@@ -8,13 +8,10 @@ Intent Solutions is a Claude Partner Network Select Services Partner.
 
 Part of the **[Intent Eval Platform](https://github.com/intent-solutions-io/intent-eval-platform)** — the umbrella grouping the platform's six repos: five converge via a shared Evidence Bundle schema (`intent-eval-core`, `intent-eval-lab`, `audit-harness`, `j-rig-skill-binary-eval`, `intent-rollout-gate`), plus `intent-eval-dashboard` as a satellite consumer (not part of the convergence taxonomy).
 
-> **Source status: unreleased incoming-signature enforcement. Published v0.3.2 pins retain their legacy contract.** The action is a real Node runtime
-> that consumes an Evidence Bundle plus a rollout policy and decides
-> **allow / block**, fail closed. Per Blueprint A this repo is a **thin
-> shell**: every line of decision logic lives in the published
-> [`@intentsolutions/rollout-gate`](https://www.npmjs.com/package/@intentsolutions/rollout-gate)
-> package (Apache-2.0, sigstore provenance); the action only wires inputs,
-> files, outputs, and exit codes around it.
+**Action v1 requires signed evidence and a Node 24-compatible runner.** The
+Action authenticates each incoming Statement against independently configured
+trust, then delegates the rollout decision to `@intentsolutions/rollout-gate`.
+The `v0` line accepts legacy unsigned evidence.
 
 A GitHub Action that consumes [Evidence Bundles](https://github.com/jeremylongshore/intent-eval-lab/tree/main/specs/evidence-bundle) (collections of signed [in-toto Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md) rows under predicateType `https://evals.intentsolutions.io/gate-result/v1`) and decides **allow** or **block** for a CI pipeline based on a declared rollout policy.
 
@@ -29,7 +26,7 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/U5S225PTME)
 
-## What the unreleased source does
+## How v1 evaluates a rollout
 
 1. **Authenticates every signed row** in the bounded `sigstore-dsse-rows/v1` file
    at `bundle-path`, using externally trusted `verification-policy-json`.
@@ -71,9 +68,30 @@ policy only requires those three.
 
 ## Quickstart
 
+Place the admitted producer’s signed rows at the bundle path used in the step below.
+Configure `ROLLOUT_VERIFICATION_POLICY_JSON` in the protected caller independently
+of that artifact. The rollout policy identifies the gates required for this release.
+
+```yaml
+- uses: jeremylongshore/intent-rollout-gate@v1.0.0
+  id: gate
+  with:
+    bundle-path: evidence/signed-rows.json
+    verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
+    policy-path: tests/rollout-policy.json
+```
+
+Test the new producer and caller together before replacing an immutable v0 pin.
+For rollback, restore the previous producer and Action pins together. That
+legacy pair accepts unsigned rows.
+
+A tag release signs dashboard evidence after the namespace checks. Distribution signing is a separate manual operation. Its dry-run uses a local ephemeral identity.
+
+### Legacy v0.3.2 caller
+
 Each gate prints one gate-result envelope (`--json`), and
 `audit-harness emit-evidence --append-to` collects the envelopes into the
-JSON-array bundle this action reads. `--append-to` validates every row, refuses
+JSON-array bundle the v0.3.2 Action reads. `--append-to` validates every row, refuses
 a duplicate row id, and writes atomically. Use `--output FILE` to write a single
 Statement instead. `--out` is a deprecated alias of `--output`.
 
@@ -118,25 +136,16 @@ with a release policy. Every action in it is pinned by full SHA, and it needs
 no secrets. Copy [`docs/examples/release.yml`](docs/examples/release.yml) to adopt it. A
 self-test workflow runs it against synthetic fixtures on every pull request.
 
-Or keep the policy in a committed file (enforcement travels with the code):
-
-```yaml
-      - uses: jeremylongshore/intent-rollout-gate@v0.3.0
-        with:
-          bundle-path: evidence/bundle.json
-          policy-path: tests/rollout-policy.json
-          fail-on-block: "true"   # default; 'false' = report-only mode
-```
-
 For generic report promotion, make the report and its lineage evidence one
 explicit hand-off. The report file is kept unsigned and local; the Evidence
 Bundle row is the attested statement about those exact bytes:
 
 ```yaml
-      - uses: jeremylongshore/intent-rollout-gate@v0.3.0
+      - uses: jeremylongshore/intent-rollout-gate@v1.0.0
         id: promotion
         with:
-          bundle-path: evidence/promotion-bundle.json
+          bundle-path: evidence/signed-promotion-rows.json
+          verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
           policy-path: tests/promotion-policy.json
           report-path: evidence/generic-report.json
           # Required only for j-rig/suite-report/v1:
@@ -177,10 +186,8 @@ ones documented by
 Parsing a policy out of `tests/TESTING.md` directly stays deferred per
 [DR-002 § 5](./000-docs/004-AT-DECR-runtime-language-typescript-2026-06-10.md).
 
-## Unreleased enforcing inputs
+## Action v1 inputs
 
-These inputs describe the prepared source. Existing v0.3.2 examples above remain legacy
-migration references; do not point their unsigned payloads at the new enforcing entry.
 Supply trust JSON from protected workflow configuration, never the evidence or arbitrary
 PR-head content. OIDC uses exact issuer and workflow certificate identity plus verified
 public Sigstore TUF roots. Key mode uses an enrolled public PEM, keyHint, active status,
@@ -197,8 +204,8 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | `fail-on-block` | no | `'true'` | `'true'`: a block decision fails the job. `'false'`: report-only. Anything other than an explicit `'false'` fails on block (fail closed). |
 | `policy-file` | no | `''` | **Deprecated** alias for `policy-path` (v0.0.x name). The old `tests/TESTING.md` default is gone. |
 | `predicate-uri` | no | `gate-result/v1` URI | **Reserved.** Only the stable v1 URI is supported; any other value blocks. |
-| `rekor-url` | no | `https://rekor.sigstore.dev` | **Reserved.** Decision-row Rekor anchoring is not implemented at v0.3.0 (DNSSEC + CAA pre-condition gates it); ignored. |
-| `cosign-key` | no | `''` | **Reserved.** Decision-row signing is not implemented at v0.3.0; setting it warns and performs no signing. |
+| `rekor-url` | no | `https://rekor.sigstore.dev` | **Reserved.** Decision-row Rekor anchoring is reserved in v1.0.0 (DNSSEC + CAA pre-condition gates it); ignored. |
+| `cosign-key` | no | `''` | **Reserved.** Decision-row signing is reserved in v1.0.0; setting it warns and performs no signing. |
 | `dry-run` | no | `'false'` | **Deprecated** alias for `fail-on-block: 'false'` (v0.0.x name). |
 
 ## Outputs
@@ -210,7 +217,7 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | `decision` | `allow` or `block`, verbatim from `@intentsolutions/rollout-gate` (`allow` ≙ ship, `block` ≙ no-ship in the pre-implementation vocabulary; `not-implemented` is retired). |
 | `reasons` | JSON array string of every blocking reason — empty array exactly when `decision` is `allow`. |
 | `summary` | Markdown decision summary (required-gate table + blocking rows + reasons). Also written to the job step summary. |
-| `signed-decision-row-path` | Reserved — always empty at v0.3.0; populated once decision-row signing lands (DR-002 § 6.3). |
+| `signed-decision-row-path` | Reserved — empty in v1.0.0; populated once decision-row signing lands (DR-002 § 6.3). |
 
 ## Development
 
@@ -223,7 +230,7 @@ pnpm run dist:check   # rebuild + git diff --exit-code dist/
 
 `dist/index.js` is **committed** (GitHub Actions convention) and CI fails any
 PR whose dist is out of sync with `src/`. The runtime declared in `action.yml`
-is `node24`; the unreleased enforcing bundle targets Node 22.22 and requires
+is `node24`; the v1 bundle targets Node 22.22 and requires
 Node `^22.22.2 || ^24.15.0 || >=26.0.0`. This is an explicit runtime migration from the
 published Node 20-compatible line, not a change to existing immutable artifacts.
 
@@ -239,7 +246,7 @@ monorepo) and bump the dependency here.
 | --- | --- |
 | **M4—Substantive bootstrap** | DONE. Repo, design doc, no-op action stub. |
 | **M5—Implementation** | **DONE (v0.1.0).** Runtime locked to TypeScript by [DR-002](./000-docs/004-AT-DECR-runtime-language-typescript-2026-06-10.md); decision logic delegated to `@intentsolutions/rollout-gate@2.0.0`. Consumption contract frozen + production-Rekor signing of the committed `dist/` enabled at v0.2.0; release/provenance pipeline hardened at v0.3.0. |
-| **M6—First adopter** | Pending. `audit-harness` self-adopts as the first downstream—eats its own dog food before any partner repo wires this in. |
+| **M6—First adopter** | Audit Harness verified real signed J-Rig evidence in the [hosted pilot](https://github.com/jeremylongshore/intent-audit-harness/actions/runs/46767729995). Ordinary v0 callers migrate independently. |
 | **Decision-row signing** | Pending. `rollout-decision/v1` signing + Rekor anchoring behind the DNSSEC + CAA pre-condition (DR-004 § 6.1, DR-002 § 6.3). |
 
 ## License
