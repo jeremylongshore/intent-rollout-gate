@@ -12,21 +12,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - Phase 7.5 gist (deferred per release-sweep CTO call — `iep-gist-coverage` follow-up bead; each landing-page gist deserves bespoke `/appaudit` treatment).
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
-> - **M6 first adopter** — `audit-harness` self-adopts the gate end-to-end before any partner repo (DR-002 § 6 criterion 5).
 
-### Security follow-up
-
-- Isolate each TUF bootstrap in a fresh owner-only cache and remove it after success or failure.
+## [1.0.0] - 2026-12-02
 
 ### Security
 
-- **Unreleased incoming evidence enforcement:** the Action entry now requires externally
+- Release publication validates dashboard evidence using its separately locked 0.10.0 kernel, verifies DNSSEC and CAA, and stages the signed manifest before updating the GitHub Release and major alias. The optional distribution signing dry-run uses an ephemeral local identity.
+- Update the test dependencies and retain the existing coverage floors.
+- Isolate each TUF bootstrap in a fresh owner-only cache and remove it after success or failure.
+
+- **Incoming evidence enforcement:** the Action entry now requires externally
   admitted trust and independent signed in-toto v1 rows before policy evaluation. Vetted
   Sigstore primitives verify real signatures, identities and inclusion proofs; bounded
   descriptor reads reject oversized/growing inputs. Policy report-only exits remain
-  unchanged, with explicit verification-status. Self-consumer workflows now sign their
-  local fixtures offline; external pinned releases are unchanged. This breaking source
-  contract still requires release qualification and producer migration before publication.
+  unchanged, with explicit verification-status. The Node 24 Action requires signed
+  rows in `sigstore-dsse-rows/v1` format and independent `verification-policy-json`.
+  Migrate the producer and caller together. The v0 alias retains the legacy contract.
 
 - Encode untrusted step-summary display values so embedded Markdown, table
   delimiters, line breaks and HTML cannot forge headings, rows or links.
@@ -45,11 +46,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The step summary reports verified Rekor log indexes when present.
+
 - The private `iar` dashboard emitter binds signed metadata to a kernel-valid
   statement-array payload. Manifest assembly rejects missing or mutated payloads,
   signed metadata drift and conflicting gate-result projections. Twelve synthetic
   contracts run in the existing test gate and before release signing. The kernel
-  stays pinned to 0.10.0; Action decision logic and publication controls are unchanged.
+  used to validate dashboard release evidence is pinned separately from the Action runtime.
   Refs bead `bd_000-projects-0s2a`.
 
 - **README quickstart.** The quickstart told consumers to run `emit-evidence
@@ -89,6 +92,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Authenticated `skill-refiner-pass/v1` rows add advisory information to the summary.
+- The reusable release gate accepts a pre-signed artifact by immutable ID and verifies it against the protected caller’s trust and expected source commit.
+
 - **Reference tag-release gate.** `.github/workflows/release-gate.yml` is a
   reusable workflow. On a consumer's `v*` tag it runs that consumer's gates,
   assembles their rows with `audit-harness emit-evidence --append-to`, runs this
@@ -105,7 +111,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   skill-only path and prove missing, advisory, malformed, stale, and
   non-passing lineage blocks. Migration guidance lives in
   `000-docs/010-RL-REPT-generic-report-promotion-migration-notes-2026-08-01.md`.
-- **Signed-evidence emit for the intent-eval-dashboard (repo key `iar`).** New `emit-evidence` job in `release.yml` (tag-push only — structurally impossible on `workflow_dispatch`, whose `refs/heads/main` OIDC subject the dashboard rejects and which would `--clobber` a good manifest) runs the repo's two REAL release-state self-gates (`harness-hash` via `audit-harness verify`, `reproducible-dist` via rebuild-and-diff of the committed `dist/`), shapes them into kernel `gate-result/v1` rows + `EvidenceBundle`s (`ci/emit-evidence.ts`, fail-closed against the lockfile-pinned `@intentsolutions/core@0.10.0` — the dashboard's verify pin, asserted in CI), keyless-signs the canonical bytes with cosign (Fulcio OIDC + production Rekor), assembles `report-manifest.json` (`ci/assemble-manifest.ts`), and uploads it onto the tag's Release for the dashboard's `releases/latest/download` fetcher. Coverage/mutation deliberately NOT emitted (declared in `tests/TESTING.md` but not measured — no fake evidence). Activates on the next tag release; the dashboard's `iar` pinned-subjects entry is already operatorConfirmed.
+
+## [0.3.2] - 2026-07-08
+
+### Added
+
+- The tag release publishes signed dashboard evidence for the harness-hash and reproducible-dist checks. [PR #51](https://github.com/jeremylongshore/intent-rollout-gate/pull/51)
 
 ## [0.3.1] - 2026-07-05
 
@@ -227,7 +238,10 @@ This release satisfies DR-002 § 6 acceptance criteria **1** (frozen consumption
 
 - **License relicensed from MIT to Apache 2.0** (#12, commit `295cbe4`) — BREAKING. Mirrors the audit-harness (#32) and `j-rig-skill-binary-eval` (#73) relicenses. Per Blueprint A, the 5-repo IEP taxonomy standardizes on Apache 2.0 for downstream-friendly patent grant.
 
-[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.2...v1.0.0
+[0.3.2]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.0.1...v0.1.0
