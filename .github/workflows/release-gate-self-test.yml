@@ -47,6 +47,32 @@ jobs:
       fail-on-block: false
       artifact-name: release-gate-self-test-no-ship
 
+  signed-fixture:
+    name: Upload pre-signed synthetic input
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-gate-synthetic-signed-input
+          path: tests/fixtures/release-gate/signed-rows.json
+          if-no-files-found: error
+
+  signed-ship:
+    needs: signed-fixture
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      signed-artifact-id: ${{ needs.signed-fixture.outputs.artifact-id }}
+      policy-path: tests/fixtures/release-gate/policy.json
+      # Offline fixture key, pinned independently from the supplied archive.
+      verification-policy-json: >-
+        {"kind":"key","keyHint":"synthetic-key","publicKeyPem":"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqViSWASLJIXRSlZnWsJOQNYJvQKG\nAB/nKzBG3bSXPw4sdnM+MeI4LMJhQLSXzWUdjoLoy+Qk9fVK8Pzg3q/mCw==\n-----END PUBLIC KEY-----\n","status":"active","notBefore":"2020-01-01T00:00:00Z","notAfter":"2099-01-01T00:00:00Z","requireInclusion":false}
+
   integrity:
     name: Tampered audit-harness tarball is refused
     runs-on: ubuntu-24.04
@@ -59,6 +85,35 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+
+      - name: Signed selection rejects partial inputs and mixed gate commands
+        run: |
+          set -euo pipefail
+          wf=.github/workflows/release-gate.yml
+          guard="$RUNNER_TEMP/signed-mode-inputs.sh"
+          yq -e '.jobs["signed-gate"].steps[] | select(.name == "Require a single caller artifact and independent signer policy") | .run' "$wf" > "$guard"
+          ARTIFACT_ID=1 TRUST=fixture COMMANDS="" SETUP="" bash "$guard"
+          while IFS='|' read -r id policy commands setup; do
+            if ARTIFACT_ID="$id" TRUST="$policy" COMMANDS="$commands" SETUP="$setup" bash "$guard" > /dev/null; then
+              echo "::error::signed mode accepted incomplete or mixed inputs"
+              exit 1
+            fi
+          done <<'CASES'
+          1|||
+          |fixture||
+          1,2|fixture||
+          1|fixture|run|
+          1|fixture||setup
+          CASES
+          auth="$RUNNER_TEMP/signed-mode-auth.sh"
+          yq -e '.jobs["signed-gate"].steps[] | select(.name == "Require all rows to authenticate even in report-only mode") | .run' "$wf" > "$auth"
+          STATUS=verified bash "$auth"
+          for status in failed not-verified ""; do
+            if STATUS="$status" bash "$auth"; then
+              echo "::error::signed mode accepted an unauthenticated result"
+              exit 1
+            fi
+          done
 
       - name: Genuine tarball passes, tampered tarball is refused
         run: |
@@ -116,18 +171,21 @@ jobs:
 
   assert:
     name: Assert both decisions
-    needs: [ship, no-ship]
+    needs: [ship, no-ship, signed-ship]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: ship -> allow, no-ship -> block naming the failing gate
         env:
+          SIGNED_DECISION: ${{ needs.signed-ship.outputs.decision }}
+          SIGNED_REASONS: ${{ needs.signed-ship.outputs.reasons }}
           SHIP_DECISION: ${{ needs.ship.outputs.decision }}
           SHIP_REASONS: ${{ needs.ship.outputs.reasons }}
           NO_SHIP_DECISION: ${{ needs.no-ship.outputs.decision }}
           NO_SHIP_REASONS: ${{ needs.no-ship.outputs.reasons }}
         run: |
           set -euo pipefail
+          [[ "$SIGNED_DECISION" == "allow" && "$SIGNED_REASONS" == "[]" ]]
           echo "ship:    $SHIP_DECISION $SHIP_REASONS"
           echo "no-ship: $NO_SHIP_DECISION $NO_SHIP_REASONS"
           [[ "$SHIP_DECISION" == "allow" ]] || { echo "::error::ship expected allow"; exit 1; }

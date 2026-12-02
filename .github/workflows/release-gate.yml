@@ -30,8 +30,19 @@ on:
     inputs:
       gate-commands:
         description: Newline-separated commands; each prints one gate-result JSON envelope on stdout. Blank lines and lines starting with '#' are skipped.
-        required: true
+        required: false
         type: string
+        default: ""
+      signed-artifact-id:
+        description: Immutable ID of an artifact from this caller run with signed-rows.json at its root. Requires verification-policy-json.
+        required: false
+        type: string
+        default: ""
+      verification-policy-json:
+        description: Exact signer policy from protected caller configuration, independent of the artifact. Requires signed-artifact-id.
+        required: false
+        type: string
+        default: ""
       policy-path:
         description: Path to the release policy JSON in the calling repository.
         required: true
@@ -74,16 +85,17 @@ on:
     outputs:
       decision:
         description: allow or block, from the rollout gate.
-        value: ${{ jobs.release-gate.outputs.decision }}
+        value: ${{ jobs.signed-gate.outputs.decision || jobs.release-gate.outputs.decision }}
       reasons:
         description: JSON array of blocking reasons (empty on allow).
-        value: ${{ jobs.release-gate.outputs.reasons }}
+        value: ${{ jobs.signed-gate.outputs.reasons || jobs.release-gate.outputs.reasons }}
 
 permissions:
   contents: read
 
 jobs:
   release-gate:
+    if: inputs.signed-artifact-id == '' && inputs.verification-policy-json == ''
     name: Gates, evidence bundle, rollout decision
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -206,3 +218,49 @@ jobs:
             ${{ inputs.bundle-path }}
             ${{ inputs.policy-path }}
           if-no-files-found: warn
+
+  signed-gate:
+    if: inputs.signed-artifact-id != '' || inputs.verification-policy-json != ''
+    name: Verify signed evidence and evaluate the release policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      decision: ${{ steps.gate.outputs.decision }}
+      reasons: ${{ steps.gate.outputs.reasons }}
+    steps:
+      - name: Require a single caller artifact and independent signer policy
+        env:
+          ARTIFACT_ID: ${{ inputs.signed-artifact-id }}
+          TRUST: ${{ inputs.verification-policy-json }}
+          COMMANDS: ${{ inputs.gate-commands }}
+          SETUP: ${{ inputs.setup-command }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ || -z "$TRUST" || -n "$COMMANDS" || -n "$SETUP" ]]; then
+            echo "::error::Signed mode requires one numeric artifact ID, a signer policy, and empty gate/setup commands."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ inputs.signed-artifact-id }}
+          path: ${{ runner.temp }}/signed-release-input
+          merge-multiple: true
+
+      - name: Authenticate signed rows and evaluate the release policy
+        id: gate
+        uses: jeremylongshore/intent-rollout-gate@5cf757aac0f33bf69d98fd1906e4d37a06a2296a # enforcing action after #100
+        with:
+          bundle-path: ${{ runner.temp }}/signed-release-input/signed-rows.json
+          verification-policy-json: ${{ inputs.verification-policy-json }}
+          policy-path: ${{ inputs.policy-path }}
+          fail-on-block: ${{ inputs.fail-on-block && 'true' || 'false' }}
+
+      - name: Require all rows to authenticate even in report-only mode
+        env:
+          STATUS: ${{ steps.gate.outputs.verification-status }}
+        run: test "$STATUS" = verified
