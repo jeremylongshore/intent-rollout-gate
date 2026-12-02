@@ -65,8 +65,11 @@ jobs:
           wf=.github/workflows/release-gate.yml
           guard="$RUNNER_TEMP/signed-mode-inputs.sh"
           yq -e '.jobs["signed-gate"].steps[] | select(.name == "Require a single caller artifact and independent signer policy") | .run' "$wf" > "$guard"
-          yq -e '(.jobs | keys) == ["signed-gate"] and (.jobs["signed-gate"] | has("if") | not)' "$wf"
-          yq -e '.on.workflow_call.inputs | (.["signed-artifact-id"].required and .["verification-policy-json"].required and (has("gate-commands") | not))' "$wf"
+          yq -o=json '.' "$wf" | jq -e '
+            (.jobs | keys == ["signed-gate"]) and
+            (.jobs["signed-gate"] | has("if") | not) and
+            (.on.workflow_call.inputs | .["signed-artifact-id"].required and
+              .["verification-policy-json"].required and (has("gate-commands") | not))'
           ARTIFACT_ID=1 TRUST=fixture bash "$guard"
           while IFS='|' read -r id policy; do
             if ARTIFACT_ID="$id" TRUST="$policy" bash "$guard" > /dev/null; then
