@@ -1,0 +1,11 @@
+{
+  "name": "rollout-dashboard-evidence",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@intentsolutions/core": "0.10.0"
+  },
+  "overrides": {
+    "zod": "4.4.3"
+  }
+}

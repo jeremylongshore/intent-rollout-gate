@@ -24,3 +24,11 @@ pnpm-workspace.yaml
 patches/@sigstore__tuf@5.0.1.patch
 patches/@actions__core@3.0.1.patch
 patches/undici@6.29.1.patch
+
+# Dashboard release evidence validators and their isolated dependency graph.
+ci/check-dashboard-kernel.mjs
+ci/emit-evidence.ts
+ci/assemble-manifest.ts
+ci/package.json
+ci/package-lock.json
+ci/test-release-boundaries.rb

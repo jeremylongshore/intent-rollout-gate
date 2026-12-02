@@ -47,9 +47,8 @@
  *
  * ── Kernel pin (load-bearing) ──
  *
- * The dashboard and this Action pin @intentsolutions/core@0.10.0. The
- * emitter consumes the same installed kernel through the frozen repository
- * lockfile; release.yml asserts the exact version before emission.
+ * Release CI installs the Dashboard's exact validation kernel from ci/package-lock.json.
+ * The Action runtime uses its separate root dependency graph.
  *
  * ── Contract (matches the dashboard ingest, verified against its source) ──
  *

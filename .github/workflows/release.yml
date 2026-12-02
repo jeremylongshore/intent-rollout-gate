@@ -2,55 +2,25 @@ name: Release
 
 # Release pipeline for the Intent Rollout Gate GitHub Action.
 #
-# CANONICAL tag-trigger-only pattern (mirrors intent-eval-core's release.yml):
-# this workflow fires ONLY on a pushed tag `v*.*.*`. There is intentionally NO
-# auto-bump-on-push-to-main job — that pattern fails against branch protection
-# (the workflow cannot push a version-bump commit back to a protected `main`).
-# The release flow is: maintainer runs `npm version <patch|minor|major>` locally,
-# pushes the tag, and this workflow does the rest.
-#
-# Because this repo ships a GitHub *Action* (not an npm package), the committed
-# dist/index.js IS the published artifact (`uses: jeremylongshore/intent-rollout-gate@vX`
-# resolves to the tagged tree). So the release does NOT publish to npm. Instead it:
-#   1. Verifies the pushed tag matches package.json#version (drift guard).
-#   2. Rebuilds dist/index.js and asserts the committed bundle is reproducible
-#      (git diff clean) — a stale committed dist blocks the release.
-#   3. Creates the GitHub Release for the tag.
-#   4. Retags the floating major alias (e.g. v1) → the released tag, so
-#      `uses: jeremylongshore/intent-rollout-gate@v1` tracks the latest v1.x.y.
-#
-# Signing is DELIBERATE and SEPARATE from the tag-push release. A plain tag
-# push does build + GitHub Release + floating-major retag, but does NOT sign.
-# Signing — always to PRODUCTION sigstore (cosign default trust root) — runs
-# ONLY on workflow_dispatch, is ALWAYS gated by the iah-E06 DNSSEC/CAA
-# pre-flight (fail-closed), and defaults to a reversible dry-run. See § sign job.
-
+# A pushed version tag builds the Action, qualifies the signing namespace, signs
+# the Dashboard evidence, publishes the release with that evidence, and advances
+# the major alias. The dist signature is a separate manual operation.
 on:
   push:
     tags:
       - "v*.*.*"
-  # Manual dispatch drives the deliberate, gated signing operation (and can also
-  # re-run release bookkeeping against an already-pushed tag). It cannot create
-  # a new version. Signing ALWAYS targets PRODUCTION sigstore; the dry-run input
-  # controls only whether a permanent Rekor transparency-log entry is written.
+  # Dispatch checks an existing release. A real re-sign replaces only its dist signature.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to (re)release / sign, e.g. v0.2.0"
+        description: "Existing released tag to validate or sign, e.g. v0.2.0"
         required: true
         type: string
       dry-run:
         description: >-
-          DRY-RUN (default true, safe by default): when true, cosign obtains a
-          real PRODUCTION Fulcio cert and verifies the SCT against the default
-          (production) trust root, the iah-E06 DNSSEC/CAA pre-flight runs, but
-          NO transparency-log entry is written (--tlog-upload=false) and the
-          bundle is NOT attached to the Release — it is uploaded as a workflow
-          artifact for inspection only. Set to false to perform a REAL
-          production signature: a permanent rekor.sigstore.dev entry is written
-          and the bundle is attached to the GitHub Release. A Rekor entry is
-          permanent — a real fire is a one-way door. There is no staging path:
-          signing always targets the PRODUCTION trust root.
+          Default true checks namespace and verifies a local test signature over the
+          rebuilt dist. False signs dist with production Fulcio and Rekor and attaches
+          the signature to the existing release.
         required: false
         type: boolean
         default: true
@@ -73,20 +43,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # Pin to the dispatched tag on workflow_dispatch (re-release/sign): without
-          # this, checkout resolves GITHUB_REF (default branch) and the rebuilt+signed
-          # dist would attest bytes from main, not the tag consumers resolve via @<tag>.
-          # On a tag-push event inputs.tag is empty -> checkout falls back to the pushed
-          # tag (GITHUB_REF), which is the correct ref. (umbrella review 2026-06-14)
-          ref: ${{ inputs.tag }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           fetch-depth: 0
 
       - name: Resolve tag (push tag or dispatch input)
         id: resolve
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            tag="${{ inputs.tag }}"
+            tag="$REQUESTED_TAG"
           else
             tag="${GITHUB_REF#refs/tags/}"
           fi
@@ -94,6 +61,8 @@ jobs:
             v*.*.*) : ;;
             *) echo "::error::tag '$tag' does not match v*.*.* — refusing"; exit 1 ;;
           esac
+          git check-ref-format "refs/tags/$tag"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse --verify "refs/tags/${tag}^{commit}")"
           major="${tag%%.*}"   # v1.2.3 -> v1
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "major=$major" >> "$GITHUB_OUTPUT"
@@ -152,12 +121,41 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  namespace-preflight:
+    name: Verify production signing namespace
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: iah-E06 production pre-flight (DNSSEC + CAA, fail-closed)
+        env:
+          # Predicate URIs live ONLY at evals.intentsolutions.io (CISO binding).
+          PREDICATE_URI_HOST: evals.intentsolutions.io
+        run: |
+          set -euo pipefail
+          PRED_HOST="${PREDICATE_URI_HOST:-evals.intentsolutions.io}"
+          echo "iah-E06 pre-flight: verifying DNSSEC + CAA for '$PRED_HOST' before production signing"
+          # Fetch the published pre-flight scripts hermetically (no repo dep
+          # change, no lockfile install in this job). 1.1.8 is the first release
+          # that ships these scripts.
+          preflight_dir="$(mktemp -d)"
+          npm i @intentsolutions/audit-harness@1.1.8 --no-save --ignore-scripts --prefix "$preflight_dir" >/dev/null 2>&1
+          scripts_dir="$preflight_dir/node_modules/@intentsolutions/audit-harness/scripts"
+          test -f "$scripts_dir/dnssec-check.sh" || { echo "::error::iah-E06 dnssec-check.sh missing from audit-harness@1.1.8 — refusing to sign to production"; exit 1; }
+          test -f "$scripts_dir/caa-check.sh"    || { echo "::error::iah-E06 caa-check.sh missing from audit-harness@1.1.8 — refusing to sign to production"; exit 1; }
+          # Either non-zero exit aborts under set -e → job fails → no signing.
+          bash "$scripts_dir/dnssec-check.sh" "$PRED_HOST"
+          bash "$scripts_dir/caa-check.sh" "$PRED_HOST"
+          echo "✓ iah-E06 pre-flight PASSED for '$PRED_HOST' — production signing authorized"
+
   # ─────────────────────────────────────────────────────────────────────────
   # 2. Create the GitHub Release + retag the floating major alias.
   # ─────────────────────────────────────────────────────────────────────────
   release:
     name: GitHub Release + floating major retag
-    needs: build
+    needs: [build, emit-evidence]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -166,28 +164,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # Pin to the dispatched tag on workflow_dispatch (re-release/sign): without
-          # this, checkout resolves GITHUB_REF (default branch) and the rebuilt+signed
-          # dist would attest bytes from main, not the tag consumers resolve via @<tag>.
-          # On a tag-push event inputs.tag is empty -> checkout falls back to the pushed
-          # tag (GITHUB_REF), which is the correct ref. (umbrella review 2026-06-14)
-          ref: ${{ inputs.tag }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
-      - name: Create or update the GitHub Release
+      - name: Download verified release evidence
+        uses: actions/download-artifact@v8
+        with:
+          name: dashboard-report-manifest
+          path: build/evidence
+
+      - name: Publish the GitHub Release with its signed evidence
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           set -euo pipefail
+          manifest=build/evidence/report-manifest.json
+          test -s "$manifest"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — leaving notes as-is."
+            gh release upload "$TAG" "$manifest" --clobber
           else
-            gh release create "$TAG" \
-              --title "$TAG" \
-              --generate-notes \
-              --verify-tag
-            echo "Created release $TAG"
+            gh release create "$TAG" "$manifest" --title "$TAG" --generate-notes --verify-tag
           fi
 
       - name: Retag floating major alias (e.g. v1 → released tag)
@@ -196,14 +193,16 @@ jobs:
           MAJOR: ${{ needs.build.outputs.major }}
         run: |
           set -euo pipefail
-          # Move the floating major alias to point at the released commit so
-          # `uses: jeremylongshore/intent-rollout-gate@v1` tracks the latest
-          # v1.x.y. Force-update is intended for a floating alias.
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          released_sha="$(git rev-list -n1 "$TAG")"
-          git tag -f "$MAJOR" "$released_sha"
-          git push -f origin "refs/tags/$MAJOR"
+          released_sha=$(git rev-parse "${TAG}^{commit}")
+          alias_ref="refs/tags/$MAJOR"
+          previous=$(git ls-remote --refs origin "$alias_ref" | cut -f1)
+          if [[ -n "$previous" ]]; then
+            if ! git merge-base --is-ancestor "${previous}^{commit}" "$released_sha"; then
+              echo "Preserving $MAJOR: the candidate does not advance the current alias."
+              exit 0
+            fi
+          fi
+          git push --force-with-lease="$alias_ref:$previous" origin "$released_sha:$alias_ref"
           echo "Floating alias $MAJOR now points at $released_sha (from $TAG)"
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -214,8 +213,8 @@ jobs:
   # release-state self-gates (harness-hash via `audit-harness verify` +
   # reproducible-dist via rebuild-and-diff) → kernel gate-result/v1 rows →
   # kernel EvidenceBundles (ci/emit-evidence.ts, fail-closed against the
-  # @intentsolutions/core schemas — the lockfile-pinned 0.10.0 kernel, the same
-  # version family the dashboard verifies with), keyless-signs the canonical
+  # @intentsolutions/core schemas — the isolated 0.10.0 kernel
+  # used by the Dashboard), keyless-signs the canonical
   # bytes with cosign (Fulcio OIDC + production Rekor — the established pattern
   # for the live emit repos), assembles report-manifest.json, and uploads it
   # onto this tag's Release. The dashboard re-verifies OIDC subject + Rekor
@@ -233,13 +232,13 @@ jobs:
   # pushed v*.*.* tag (the only push trigger this workflow has).
   emit-evidence:
     name: Emit signed gate-result evidence for the dashboard
-    needs: [build, release]
+    needs: [build, namespace-preflight]
     # SAFETY GATE — tag-push only, NEVER workflow_dispatch (see block comment).
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # upload the manifest onto the Release
+      contents: read # release publication runs in the downstream release job
       id-token: write # cosign keyless (Fulcio OIDC)
     steps:
       - name: Checkout
@@ -272,22 +271,11 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      # Kernel pin is LOAD-BEARING: the dashboard validates ingest rows with
-      # @intentsolutions/core@0.10.0 EvidenceBundleSchema, so emit-time
-      # validation must use the same kernel. Unlike audit-harness (zero-dep,
-      # CI-only `npm i --no-save`), this repo already carries the kernel as a
-      # lockfile-pinned runtime dependency — assert the resolved version is
-      # EXACTLY 0.10.0 so a future lockfile regeneration cannot silently move
-      # the emit-time validator off the dashboard's verify pin.
-      - name: Verify kernel pin (@intentsolutions/core must be exactly 0.10.0)
-        run: |
-          set -euo pipefail
-          installed="$(node -e "console.log(JSON.parse(require('fs').readFileSync('node_modules/@intentsolutions/core/package.json','utf8')).version)")"
-          if [ "$installed" != "0.10.0" ]; then
-            echo "::error::@intentsolutions/core resolved to $installed, expected exactly 0.10.0 (the dashboard's verify pin) — refusing to emit"
-            exit 1
-          fi
-          echo "✓ @intentsolutions/core pinned at $installed"
+      - name: Install the independent Dashboard kernel
+        run: npm ci --prefix ci --ignore-scripts --no-audit
+
+      - name: Check the Dashboard kernel used by both release emitters
+        run: node ci/check-dashboard-kernel.mjs
 
       - name: Canonical dashboard payload mutation contracts
         run: pnpm exec vitest run tests/canonical-dashboard-payload.test.ts
@@ -324,207 +312,73 @@ jobs:
       - name: Assemble report-manifest.json (fail-closed on shape mismatch)
         run: node --experimental-strip-types ci/assemble-manifest.ts --dir build/evidence --out build/evidence/report-manifest.json
 
-      - name: Publish report-manifest.json onto the Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.build.outputs.tag }}
-        run: |
-          set -euo pipefail
-          # The release job already created the Release for this tag;
-          # create-or-upload is idempotent either way. --clobber lets a re-run
-          # of THIS tag-push workflow replace its own asset.
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/evidence/report-manifest.json --clobber
-          else
-            gh release create "$TAG" build/evidence/report-manifest.json \
-              --title "$TAG" --generate-notes --verify-tag
-          fi
-          echo "✓ report-manifest.json published to release $TAG"
-
-  # ─────────────────────────────────────────────────────────────────────────
-  # 3. Sign dist/index.js with cosign keyless against the PRODUCTION sigstore
-  #    trust root. DISPATCH-ONLY, iah-E06-gated, dry-run by default.
-  # ─────────────────────────────────────────────────────────────────────────
-  #
-  # Production-only, deliberate, reversible signing:
-  #
-  #   This job runs ONLY on workflow_dispatch (`if:` guard below). A plain tag
-  #   push does build + Release + floating-major retag and stops there — signing
-  #   is an explicit, gated, deliberate operation, never a side effect of a tag.
-  #
-  #   There is NO staging path. Signing always targets the PRODUCTION sigstore
-  #   public-good trust root: cosign's DEFAULT trust root (fulcio.sigstore.dev +
-  #   rekor.sigstore.dev), with GitHub Actions ambient keyless OIDC (issuer
-  #   https://token.actions.githubusercontent.com via id-token: write). We do
-  #   NOT pass --rekor-url / --fulcio-url / --oidc-issuer overrides — cosign's
-  #   defaults already ARE the production endpoints + ambient GHA OIDC. (A prior
-  #   sigstage path was removed: signing to sigstage needs sigstage's own TUF
-  #   trust root but cosign defaults to production, so the SCT verification
-  #   failed — and sigstage is non-representative of where real attestations
-  #   live anyway.)
-  #
-  #   THE GATE (fail-closed, ALWAYS): production is the only target, so the
-  #   iah-E06 DNSSEC/CAA pre-flight runs on EVERY dispatch — both dry-run and
-  #   real fire. It is a read-only DNS verification and is part of what we
-  #   validate. It fetches the published @intentsolutions/audit-harness scripts
-  #   and runs BOTH DNSSEC + CAA checks against the predicate-URI host under
-  #   `set -euo pipefail`. If EITHER check exits non-zero (DNSSEC not validated,
-  #   CAA not pinned, or no resolver tool), the step fails → the job fails →
-  #   cosign NEVER runs. The pre-flight aborts the job before any signing.
-  #
-  #   DRY-RUN controls the Rekor write (the reversible part): a Rekor entry is
-  #   permanent, so a real fire is a one-way door. With dry-run=true (default),
-  #   cosign still obtains a real production Fulcio cert and verifies the SCT
-  #   against the default trust root, but --tlog-upload=false means NO
-  #   transparency-log entry is written and the bundle is NOT attached to the
-  #   Release (uploaded as a workflow artifact for inspection only). With
-  #   dry-run=false, --tlog-upload=true writes the permanent rekor.sigstore.dev
-  #   entry and the bundle is attached to the GitHub Release. The gate is
-  #   one-way: it can only make signing more conservative, never less.
-  sign:
-    name: cosign keyless sign dist (PRODUCTION; dispatch-only, dry-run default, iah-E06-gated)
-    needs: build
-    # DISPATCH-ONLY: a plain tag push never signs. Signing — especially the real
-    # production fire — is an explicit, deliberate, gated operation.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write # attach .sigstore bundle to the Release (real fire only)
-      id-token: write # cosign keyless (Fulcio OIDC) — no secret needed
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          # Pin to the dispatched tag on workflow_dispatch (re-release/sign): without
-          # this, checkout resolves GITHUB_REF (default branch) and the rebuilt+signed
-          # dist would attest bytes from main, not the tag consumers resolve via @<tag>.
-          # On a tag-push event inputs.tag is empty -> checkout falls back to the pushed
-          # tag (GITHUB_REF), which is the correct ref. (umbrella review 2026-06-14)
-          ref: ${{ inputs.tag }}
-          fetch-depth: 0
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v3
-
-      - name: Download dist artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: dist
-          path: dist
-
-      # iah-E06 DNSSEC/CAA pre-flight — THE FAIL-CLOSED PRODUCTION GATE.
-      #
-      # Production is the only target, so this ALWAYS runs (dry-run AND real
-      # fire) — it is a read-only DNS verification and is part of what a dry-run
-      # validates. It fetches the published @intentsolutions/audit-harness
-      # pre-flight scripts and runs BOTH the DNSSEC and CAA verification against
-      # the predicate-URI host. Both scripts are read-only and fail-closed: they
-      # exit non-zero unless a trusted public resolver positively confirms
-      # (DNSSEC fully validated; CAA present + pinned). Under `set -euo
-      # pipefail`, EITHER non-zero exit aborts this step → fails the job → cosign
-      # never runs. This is the only thing standing between a dispatch and a
-      # cosign invocation, so it MUST run before the cosign step.
-      - name: iah-E06 production pre-flight (DNSSEC + CAA, fail-closed)
-        env:
-          # Predicate URIs live ONLY at evals.intentsolutions.io (CISO binding).
-          PREDICATE_URI_HOST: evals.intentsolutions.io
-        run: |
-          set -euo pipefail
-          PRED_HOST="${PREDICATE_URI_HOST:-evals.intentsolutions.io}"
-          echo "iah-E06 pre-flight: verifying DNSSEC + CAA for '$PRED_HOST' before production signing"
-          # Fetch the published pre-flight scripts hermetically (no repo dep
-          # change, no lockfile install in this job). 1.1.8 is the first release
-          # that ships these scripts.
-          preflight_dir="$(mktemp -d)"
-          npm i @intentsolutions/audit-harness@1.1.8 --no-save --prefix "$preflight_dir" >/dev/null 2>&1
-          scripts_dir="$preflight_dir/node_modules/@intentsolutions/audit-harness/scripts"
-          test -f "$scripts_dir/dnssec-check.sh" || { echo "::error::iah-E06 dnssec-check.sh missing from audit-harness@1.1.8 — refusing to sign to production"; exit 1; }
-          test -f "$scripts_dir/caa-check.sh"    || { echo "::error::iah-E06 caa-check.sh missing from audit-harness@1.1.8 — refusing to sign to production"; exit 1; }
-          # Either non-zero exit aborts under set -e → job fails → no signing.
-          bash "$scripts_dir/dnssec-check.sh" "$PRED_HOST"
-          bash "$scripts_dir/caa-check.sh" "$PRED_HOST"
-          echo "✓ iah-E06 pre-flight PASSED for '$PRED_HOST' — production signing authorized"
-
-      - name: Resolve signing mode (dry-run controls the Rekor write)
-        id: mode
-        run: |
-          set -euo pipefail
-          # dry-run=true  → TLOG_UPLOAD=false → cosign gets a real production
-          #                 Fulcio cert + verifies the SCT against the default
-          #                 trust root, but writes NO permanent Rekor entry.
-          # dry-run=false → TLOG_UPLOAD=true  → permanent rekor.sigstore.dev entry.
-          tlog="${{ inputs.dry-run && 'false' || 'true' }}"
-          echo "tlog_upload=$tlog" >> "$GITHUB_OUTPUT"
-          if [ "$tlog" = "true" ]; then
-            echo "mode=PRODUCTION — signed + logged to rekor.sigstore.dev" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=DRY-RUN — no Rekor entry written" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: cosign sign-blob dist/index.js (keyless → PRODUCTION trust root)
-        env:
-          TLOG_UPLOAD: ${{ steps.mode.outputs.tlog_upload }}
-          MODE: ${{ steps.mode.outputs.mode }}
-        run: |
-          set -euo pipefail
-          # PRODUCTION sigstore public-good trust root — cosign's DEFAULT. We do
-          # NOT pass --rekor-url / --fulcio-url / --oidc-issuer: cosign's
-          # defaults already are fulcio.sigstore.dev + rekor.sigstore.dev, and
-          # keyless uses the GH Actions ambient OIDC token (id-token: write,
-          # issuer https://token.actions.githubusercontent.com) automatically —
-          # no --identity-token, no secret. --new-bundle-format emits the
-          # sigstore protobuf Bundle (mediaType + verificationMaterial +
-          # messageSignature) consumable by sigstore-js verify().
-          #
-          # --tlog-upload="$TLOG_UPLOAD" is the reversible switch: false (dry-run)
-          # gets a real production Fulcio cert + verifies the SCT against the
-          # default trust root but writes NO permanent Rekor entry; true (real
-          # fire) writes the permanent rekor.sigstore.dev entry. Reached only
-          # after the iah-E06 DNSSEC/CAA pre-flight passed (fail-closed gate).
-          echo "Signing mode: $MODE (--tlog-upload=$TLOG_UPLOAD)"
-          cosign sign-blob \
-            --yes \
-            --new-bundle-format \
-            --tlog-upload="$TLOG_UPLOAD" \
-            --bundle dist/index.js.sigstore.json \
-            dist/index.js
-          test -s dist/index.js.sigstore.json || { echo "::error::cosign produced no bundle"; exit 1; }
-          echo "✓ signed dist/index.js → dist/index.js.sigstore.json ($MODE)"
-
-      # DRY-RUN: do NOT attach/clobber the Release asset — this is a validation.
-      # Upload the bundle as a workflow artifact for inspection only.
-      - name: Upload signature bundle as artifact (dry-run only)
-        if: ${{ inputs.dry-run }}
+      - name: Stage signed dashboard evidence for release publication
         uses: actions/upload-artifact@v7
         with:
-          name: dist-sigstore-bundle-dryrun
-          path: dist/index.js.sigstore.json
+          name: dashboard-report-manifest
+          path: build/evidence/report-manifest.json
           if-no-files-found: error
           retention-days: 7
 
-      # REAL FIRE: attach the production-signed bundle to the GitHub Release.
-      - name: Attach signature bundle to the Release (real fire only)
-        if: ${{ !inputs.dry-run }}
+  # ─────────────────────────────────────────────────────────────────────────
+  # 3. Explicit dispatch over the exact version built above.
+  sign-dry-run:
+    name: Check dist signing locally with an ephemeral key
+    needs: [build, namespace-preflight]
+    if: github.event_name == 'workflow_dispatch' && inputs.dry-run
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 10
+    steps:
+      - uses: sigstore/cosign-installer@v3
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Sign and verify the rebuilt bytes offline
+        run: |
+          set -euo pipefail
+          umask 077
+          blob="$PWD/dist/index.js"
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+          cd "$scratch"
+          COSIGN_PASSWORD=$(openssl rand -hex 32)
+          export COSIGN_PASSWORD
+          cosign generate-key-pair
+          cosign sign-blob --yes --key cosign.key --tlog-upload=false --output-signature dist.sig "$blob"
+          cosign verify-blob --offline --insecure-ignore-tlog --key cosign.pub --signature dist.sig "$blob"
+
+  sign:
+    name: Sign dist with production Fulcio and Rekor
+    needs: [build, namespace-preflight]
+    if: github.event_name == 'workflow_dispatch' && !inputs.dry-run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    timeout-minutes: 15
+    steps:
+      - name: Confirm the release exists before requesting a signature
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
+      - uses: sigstore/cosign-installer@v3
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Sign dist and attach its signature to the existing release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           set -euo pipefail
-          # release job runs in parallel; create-or-upload is idempotent so the
-          # ordering between the two jobs does not matter.
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/index.js.sigstore.json --clobber
-          else
-            gh release create "$TAG" dist/index.js.sigstore.json \
-              --title "$TAG" --generate-notes --verify-tag
-          fi
-          echo "✓ dist/index.js.sigstore.json attached to release $TAG"
-
-      - name: Echo final signing mode
-        env:
-          MODE: ${{ steps.mode.outputs.mode }}
-        run: echo "$MODE"
+          cosign sign-blob --yes --new-bundle-format --tlog-upload=true \
+            --bundle dist/index.js.sigstore.json dist/index.js
+          test -s dist/index.js.sigstore.json
+          gh release upload "$TAG" dist/index.js.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
 
   # ─────────────────────────────────────────────────────────────────────────
   # 4. Alert on release failure: post to the Buzz sys-deploys channel.
@@ -540,7 +394,7 @@ jobs:
     name: alert-on-failure
     # emit-evidence is skipped (not failed) on workflow_dispatch runs, so
     # including it here only adds alerting for a failed tag-push emit.
-    needs: [build, release, emit-evidence]
+    needs: [build, namespace-preflight, release, emit-evidence]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 10
