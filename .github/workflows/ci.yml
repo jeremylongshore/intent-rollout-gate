@@ -36,6 +36,11 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      - name: Install and check the Dashboard evidence kernel
+        run: |
+          npm ci --prefix ci --ignore-scripts --no-audit
+          node ci/check-dashboard-kernel.mjs
+
       # Intent Solutions Testing SOP (DR-002 § 6 criterion 4): hash-pinned
       # policy verification — a pinned-policy edit without a paired
       # `pnpm exec audit-harness init` fails here by design.
