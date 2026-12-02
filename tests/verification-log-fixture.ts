@@ -31,7 +31,7 @@ export async function loggedFixture(
     end: new Date(now.getTime() + 86_400_000),
   };
   const signer = keyPair();
-  const logTime = new Date(now.getTime() + (options.logTimeOffsetMs ?? 0));
+  let signingTime = now.getTime();
   const payload = Buffer.from(JSON.stringify(statement()));
   const payloadType = "application/vnd.in-toto+json";
   const signature = sign(
@@ -67,8 +67,12 @@ export async function loggedFixture(
         ],
       }),
     );
+    // The upstream mock issues the root against the wall clock even with a
+    // fixed leaf clock. Rekor inclusion must occur after that root exists.
+    const root = X509Certificate.parse(bytes(ca.rootCertificate));
+    signingTime = Math.max(signingTime, root.notBefore.getTime());
     material.certificateAuthorities.push({
-      certChain: [X509Certificate.parse(bytes(ca.rootCertificate))],
+      certChain: [root],
       validFor,
     });
     material.ctlogs.push({
@@ -78,6 +82,7 @@ export async function loggedFixture(
       validFor,
     });
   }
+  const logTime = new Date(signingTime + (options.logTimeOffsetMs ?? 0));
   const bundle = toDSSEBundle({
     artifact: payload,
     artifactType: payloadType,

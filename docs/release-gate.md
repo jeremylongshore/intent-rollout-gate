@@ -30,8 +30,11 @@ the job. Copy [`examples/release.yml`](examples/release.yml) to start.
 
 | Input | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `gate-commands` | yes | none | One command per line, each printing one gate-result envelope. Blank lines and `#` lines are skipped. |
+| `gate-commands` | command mode | none | One command per line, each printing one gate-result envelope. Blank lines and `#` lines are skipped. |
 | `policy-path` | yes | none | Release policy JSON in the calling repository (see the README's policy shape). |
+| `signed-artifact-id` | signed mode | empty | Immutable ID of the signed evidence artifact uploaded in this workflow run. |
+| `verification-policy-json` | signed mode | empty | Independently enrolled signer configuration from the protected calling workflow. |
+| `expected-source-commit` | no | release checkout HEAD | Full source Git commit for externally sourced signed evidence, pinned in protected release configuration. |
 | `setup-command` | no | `''` | Run once before the gates. |
 | `node-version` | no | `22` | Node.js for the setup command and audit-harness. |
 | `audit-harness-version` | no | `1.5.1` | Exact stable npm version (no pre-release tag) of `@intentsolutions/audit-harness` (1.5.1 or later ships `--append-to`). Change it together with `audit-harness-integrity`. |
@@ -48,6 +51,41 @@ publish:
   needs: [release-gate]
   if: needs.release-gate.outputs.decision == 'allow'
 ```
+
+## Consume an existing signed artifact
+
+A protected release workflow can pass the artifact ID emitted by an earlier
+job's upload step. Upload a single file named `signed-rows.json` at the
+archive root in the action's `sigstore-dsse-rows/v1` format. Take the signer
+identity from reviewed configuration owned by the release caller. Keep the
+rollout policy in the protected release revision's checkout.
+
+```yaml
+release-gate:
+  needs: collect
+  uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml@<reviewed-full-workflow-sha>
+  with:
+    signed-artifact-id: ${{ needs.collect.outputs.artifact-id }}
+    verification-policy-json: >-
+      {"kind":"oidc","issuer":"https://token.actions.githubusercontent.com","identity":"https://github.com/EXAMPLE/PRODUCER/.github/workflows/evidence.yml@refs/heads/main"}
+    policy-path: .github/rollout/release-policy.json
+```
+
+Setting any signed input selects verification. The artifact ID and signer policy are required, and setting either
+`gate-commands` or `setup-command` at the same time fails the job. The workflow
+downloads the specified artifact into a fresh runner outside the checkout.
+The pinned enforcing action authenticates every row. Before exposing an allow
+decision, the workflow checks that each authenticated predicate's `commit_sha`
+equals the checked-out release commit (including peeled annotated tags). For
+an independently versioned dependency, the protected caller may instead set
+`expected-source-commit` to the reviewed full commit for that dependency.
+Take this value from release configuration, never from the artifact or its
+uploader. All rows must bind the same commit. The enrolled signer and required
+gate identities determine who may attest the evaluation. The statement format
+does not identify a source repository separately from its commit. Failed authentication fails the job even with
+`fail-on-block: false`. The original upload remains available under its
+immutable artifact ID. Consumers using command mode continue to receive the
+assembled `artifact-name` upload. This workflow performs no signing.
 
 ## Secrets and permissions
 
