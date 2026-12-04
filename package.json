@@ -36,7 +36,7 @@
     "@sigstore/protobuf-specs": "0.5.2",
     "@sigstore/rekor-types": "5.0.0",
     "@sigstore/sign": "5.1.0",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "4.1.12",
     "esbuild": "^0.28.2",
     "prettier": "^3.4.2",
