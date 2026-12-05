@@ -72,28 +72,51 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
     expect(outputs.get("verification-status")).toBe("failed");
     expect(outputs.get("verification-transparency")).toBe("not-verified");
   });
-  it("loads externally supplied trust at the proposed enforcing Action entry", async () => {
-    const fixture = signedFixture();
-    writeRows([fixture.bundle]);
-    inputs.set(
-      "verification-policy-json",
-      JSON.stringify({
-        kind: "key",
-        keyHint: "synthetic-key",
-        status: "active",
-        requireInclusion: false,
-        publicKeyPem: fixture.keys.publicKey
-          .export({ type: "spki", format: "pem" })
-          .toString(),
-        notBefore: "2020-01-01T00:00:00Z",
-        notAfter: "2099-01-01T00:00:00Z",
-      }),
-    );
-    await runEnforcingAction();
-    expect(outputs.get("decision")).toBe("allow");
-    expect(outputs.get("verification-status")).toBe("verified");
-    expect(decide).toHaveBeenCalledOnce();
-  });
+  it.each([
+    { policy: {}, metadata: {}, expected: "allow" },
+    { policy: {}, metadata: { provider: "stub" }, expected: "block" },
+    { policy: {}, metadata: { ground_truth: false }, expected: "block" },
+    {
+      policy: { forbid_providers: [], require_ground_truth: false },
+      metadata: { provider: "stub", ground_truth: false },
+      expected: "allow",
+    },
+  ])(
+    "uses the release owner's policy for signed receipts: %j",
+    async ({ policy, metadata, expected }) => {
+      const row = statement();
+      const fixture = signedFixture({
+        ...row,
+        predicate: { ...row.predicate, metadata },
+      });
+      writeRows([fixture.bundle]);
+      inputs.set(
+        "policy-json",
+        JSON.stringify({
+          required_gates: [row.predicate.gate_id],
+          ...policy,
+        }),
+      );
+      inputs.set(
+        "verification-policy-json",
+        JSON.stringify({
+          kind: "key",
+          keyHint: "synthetic-key",
+          status: "active",
+          requireInclusion: false,
+          publicKeyPem: fixture.keys.publicKey
+            .export({ type: "spki", format: "pem" })
+            .toString(),
+          notBefore: "2020-01-01T00:00:00Z",
+          notAfter: "2099-01-01T00:00:00Z",
+        }),
+      );
+      await runEnforcingAction();
+      expect(outputs.get("decision")).toBe(expected);
+      expect(outputs.get("verification-status")).toBe("verified");
+      expect(decide).toHaveBeenCalledOnce();
+    },
+  );
   it.each(["", "not-json", "x".repeat(64 * 1024 + 1)])(
     "blocks invalid or missing trusted input %# without delegation",
     async (policy) => {
