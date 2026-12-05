@@ -203,6 +203,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
     writeFileSync(inputs.get("bundle-path")!, JSON.stringify([receipt]));
     await run();
     expect(outputs.get("decision")).toBe("block");
+    expect(outputs.get("reasons")).toContain("caller-authenticated evidence");
     expect(decide).toHaveBeenCalledOnce();
     expect(decideAuthenticated).toHaveBeenCalledOnce();
   });
