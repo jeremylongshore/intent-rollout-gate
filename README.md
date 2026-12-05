@@ -180,6 +180,27 @@ requires the lineage gate.
 J-Rig's `STUB-PROVIDERS.md` § 3 requires of every consumer. Rows without those
 fields, such as deterministic gates, are unaffected; accepting stub evidence
 takes both `"forbid_providers": []` and `"require_ground_truth": false`.
+These two switches apply to **every row** in the bundle. On the released
+v1.0.0 Action, a release owner who treats provider and ground-truth annotations
+as descriptive for an entire set of generic build/test receipts can use:
+
+```json
+{
+  "required_gates": ["bench:ci:build", "bench:ci:test"],
+  "allow_unknown_gates": false,
+  "forbid_decisions": ["fail", "error"],
+  "forbid_providers": [],
+  "require_ground_truth": false
+}
+```
+
+The exact gate IDs and `allow_unknown_gates: false` restrict this example to
+its two generic receipt types. Keep the provider and ground-truth checks for
+policies that admit J-Rig measurements and depend on their provenance.
+Signer verification, subject binding, and required passing decisions still
+apply to the two generic gates. Use a reviewed policy supplied independently
+of the signed receipt.
+
 Defaults (everything except `required_gates` is optional) are the fail-closed
 ones documented by
 [`@intentsolutions/rollout-gate`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
