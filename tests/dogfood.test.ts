@@ -4,8 +4,8 @@
  * This is the in-repo, deterministic half of the dogfood. It proves that the
  * `scripts/dogfood-bundle.mjs` generator emits a REAL, kernel-valid Evidence
  * Bundle from this repo's own state — NOT a synthetic always-pass fixture — and
- * that feeding both the SHIP and NO-SHIP bundle through the SAME real
- * `decide()` path the Action runs produces the exact opposite decisions.
+ * that feeding the SHIP and NO-SHIP bundles to the published decision library
+ * produces the expected opposite decisions.
  *
  * "Real" is asserted concretely:
  *   - the in-toto subject digest equals the live sha256 of this repo's
@@ -141,7 +141,7 @@ describe("dogfood bundle is REAL, not synthetic", () => {
   });
 });
 
-describe("the SAME decide() path the Action runs produces opposite decisions", () => {
+describe("the published decision library produces opposite decisions", () => {
   const policy = () =>
     parsePolicy(JSON.parse(readFileSync(policyPath, "utf8")));
 

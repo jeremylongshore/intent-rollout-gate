@@ -21,10 +21,14 @@ vi.mock("@actions/core", () => ({
 vi.mock("@intentsolutions/rollout-gate", async (original) => {
   const actual =
     await original<typeof import("@intentsolutions/rollout-gate")>();
-  return { ...actual, decide: vi.fn(actual.decide) };
+  return {
+    ...actual,
+    decide: vi.fn(actual.decide),
+    decideAuthenticated: vi.fn(actual.decideAuthenticated),
+  };
 });
-import { decide } from "@intentsolutions/rollout-gate";
-import { runEnforcingAction, runVerified } from "../src/run";
+import { decide, decideAuthenticated } from "@intentsolutions/rollout-gate";
+import { run, runEnforcingAction, runVerified } from "../src/run";
 import { bundleToJSON } from "@sigstore/bundle";
 import { loggedFixture } from "./verification-log-fixture";
 import { signedFixture } from "./verification-private-fixture";
@@ -55,7 +59,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       const fixture = signedFixture();
       writeRows([fixture.bundle, {}]);
       await runVerified(fixture.trust);
-      expect(decide).not.toHaveBeenCalled();
+      expect(decideAuthenticated).not.toHaveBeenCalled();
       expect(outputs.get("decision")).toBe("block");
       expect(outputs.get("verification-status")).toBe("failed");
       expect(outputs.get("verification-transparency")).toBe("not-verified");
@@ -67,7 +71,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
   it("never falls back to legacy parsing when a JavaScript caller omits trust", async () => {
     writeFileSync(inputs.get("bundle-path")!, JSON.stringify([statement()]));
     await runVerified(undefined as unknown as RowTrustPolicy);
-    expect(decide).not.toHaveBeenCalled();
+    expect(decideAuthenticated).not.toHaveBeenCalled();
     expect(outputs.get("decision")).toBe("block");
     expect(outputs.get("verification-status")).toBe("failed");
     expect(outputs.get("verification-transparency")).toBe("not-verified");
@@ -124,7 +128,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       await runEnforcingAction();
       expect(outputs.get("decision")).toBe(expected);
       expect(outputs.get("verification-status")).toBe("verified");
-      expect(decide).toHaveBeenCalledOnce();
+      expect(decideAuthenticated).toHaveBeenCalledOnce();
     },
   );
   it("confines the v1.0.0 bundle-wide opt-out with the documented exact policy", async () => {
@@ -163,7 +167,44 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
     await runVerified(signer.trust);
     expect(outputs.get("decision")).toBe("block");
     expect(outputs.get("reasons")).toContain("bench:ci:extra");
-    expect(decide).toHaveBeenCalledTimes(2);
+    expect(decideAuthenticated).toHaveBeenCalledTimes(2);
+  });
+  it("applies the enrolled policy only to rows signed by the selected key", async () => {
+    const row = statement();
+    const receipt = {
+      ...row,
+      predicate: {
+        ...row.predicate,
+        metadata: { provider: "stub", ground_truth: false },
+      },
+    };
+    const authorized = signedFixture(receipt);
+    const other = signedFixture(receipt);
+    inputs.set(
+      "policy-json",
+      JSON.stringify({
+        required_gates: [row.predicate.gate_id],
+        descriptive_metadata_gates: [row.predicate.gate_id],
+      }),
+    );
+
+    writeRows([authorized.bundle]);
+    await runVerified(authorized.trust);
+    expect(outputs.get("decision")).toBe("allow");
+    expect(decideAuthenticated).toHaveBeenCalledOnce();
+
+    writeRows([other.bundle]);
+    await runVerified(authorized.trust);
+    expect(outputs.get("verification-status")).toBe("failed");
+    expect(outputs.get("decision")).toBe("block");
+    expect(decideAuthenticated).toHaveBeenCalledOnce();
+    expect(decide).not.toHaveBeenCalled();
+
+    writeFileSync(inputs.get("bundle-path")!, JSON.stringify([receipt]));
+    await run();
+    expect(outputs.get("decision")).toBe("block");
+    expect(decide).toHaveBeenCalledOnce();
+    expect(decideAuthenticated).toHaveBeenCalledOnce();
   });
   it.each(["fail", "invalid"])(
     "refuses an explicitly enrolled receipt with decision %s",
@@ -189,10 +230,10 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       await runVerified(signed.trust);
       expect(outputs.get("decision")).toBe("block");
       if (decision === "fail") {
-        expect(decide).toHaveBeenCalledOnce();
+        expect(decideAuthenticated).toHaveBeenCalledOnce();
         expect(outputs.get("verification-status")).toBe("verified");
       } else {
-        expect(decide).not.toHaveBeenCalled();
+        expect(decideAuthenticated).not.toHaveBeenCalled();
       }
     },
   );
@@ -229,10 +270,10 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       expect(outputs.get("decision")).toBe("block");
       if (requireSkill) {
         // Required real-skill promotion evidence is checked before delegation.
-        expect(decide).not.toHaveBeenCalled();
+        expect(decideAuthenticated).not.toHaveBeenCalled();
         expect(outputs.get("reasons")).toContain("skill-promotion");
       } else {
-        expect(decide).toHaveBeenCalledOnce();
+        expect(decideAuthenticated).toHaveBeenCalledOnce();
         const reasons: string[] = JSON.parse(outputs.get("reasons")!);
         expect(
           reasons.some(
@@ -257,7 +298,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       expect(outputs.get("decision")).toBe("block");
       expect(outputs.get("verification-status")).toBe("failed");
       expect(outputs.get("verification-transparency")).toBe("not-verified");
-      expect(decide).not.toHaveBeenCalled();
+      expect(decideAuthenticated).not.toHaveBeenCalled();
     },
   );
   it("keeps a malformed but authenticated refiner advisory from changing the real gate verdict", async () => {
@@ -275,7 +316,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
     );
     writeRows([gate.bundle, advisory.bundle]);
     await runVerified(gate.trust);
-    expect(decide).toHaveBeenCalledTimes(2);
+    expect(decideAuthenticated).toHaveBeenCalledTimes(2);
     expect(outputs.get("decision")).toBe(baseline);
     expect(outputs.get("verification-status")).toBe("verified");
     expect(outputs.get("summary")).not.toContain("Skill Refiner");
@@ -284,7 +325,7 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
     const fixture = signedFixture();
     writeRows([fixture.bundle]);
     await runVerified(fixture.trust);
-    expect(decide).toHaveBeenCalledOnce();
+    expect(decideAuthenticated).toHaveBeenCalledOnce();
     expect(outputs.get("verification-status")).toBe("verified");
     expect(outputs.get("decision")).toBe("allow");
     expect(setFailed).not.toHaveBeenCalled();

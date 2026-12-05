@@ -48,8 +48,8 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    threshold, and executed no-regression evidence; missing, stale, advisory,
    or inconsistent producer metadata blocks before delegation. Optional
    unknown local rows retain the delegated package's compatibility behavior.
-5. **Delegates the decision** to `decide(bundle, policy)` from
-   [`@intentsolutions/rollout-gate@2.2.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
+5. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
+   [`@intentsolutions/rollout-gate@2.3.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
    Row validation reuses the kernel `@intentsolutions/core` gate-result/v1
    statement schema — no schema is re-declared anywhere in this repo.
 6. **Reports**: `decision` + `reasons` outputs, a markdown step summary with
@@ -213,7 +213,11 @@ policy. For example:
 }
 ```
 
-The list defaults to empty and accepts exact subject IDs. Only the listed
+The list defaults to empty and accepts exact subject IDs. The release owner
+must authorize the **single signer** in the protected verification policy to
+produce every listed ID for this invocation. Keep separate invocations for
+signers with different gate assignments. The raw compatibility helper blocks
+any policy with a nonempty list. Only the listed
 gate-result IDs skip the two metadata checks. Every other row, including
 optional J-Rig measurements, keeps the owner's provider and ground-truth
 checks. The signed Action still verifies every receipt, validates its schema,
