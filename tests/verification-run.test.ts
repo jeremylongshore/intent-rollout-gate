@@ -75,6 +75,16 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
   it.each([
     { policy: {}, metadata: {}, expected: "allow" },
     { policy: {}, metadata: { provider: "stub" }, expected: "block" },
+    {
+      policy: { descriptive_metadata_gates: [statement().predicate.gate_id] },
+      metadata: {},
+      expected: "allow",
+    },
+    {
+      policy: { descriptive_metadata_gates: [statement().predicate.gate_id] },
+      metadata: { provider: "stub", ground_truth: false },
+      expected: "allow",
+    },
     { policy: {}, metadata: { ground_truth: false }, expected: "block" },
     {
       policy: { forbid_providers: [], require_ground_truth: false },
@@ -115,6 +125,126 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       expect(outputs.get("decision")).toBe(expected);
       expect(outputs.get("verification-status")).toBe("verified");
       expect(decide).toHaveBeenCalledOnce();
+    },
+  );
+  it("confines the v1.0.0 bundle-wide opt-out with the documented exact policy", async () => {
+    const required = ["bench:ci:build", "bench:ci:test"];
+    const row = statement();
+    const signer = signedFixture();
+    const receipts = [...required, "bench:ci:extra"].map(
+      (id) =>
+        signedFixture(
+          {
+            ...row,
+            subject: [{ ...row.subject[0], name: id }],
+            predicate: {
+              ...row.predicate,
+              gate_id: id,
+              metadata: { provider: "stub", ground_truth: false },
+            },
+          },
+          signer.keys,
+        ).bundle,
+    );
+    inputs.set(
+      "policy-json",
+      JSON.stringify({
+        required_gates: required,
+        allow_unknown_gates: false,
+        forbid_decisions: ["fail", "error"],
+        forbid_providers: [],
+        require_ground_truth: false,
+      }),
+    );
+    writeRows(receipts.slice(0, 2));
+    await runVerified(signer.trust);
+    expect(outputs.get("decision")).toBe("allow");
+    writeRows(receipts);
+    await runVerified(signer.trust);
+    expect(outputs.get("decision")).toBe("block");
+    expect(outputs.get("reasons")).toContain("bench:ci:extra");
+    expect(decide).toHaveBeenCalledTimes(2);
+  });
+  it.each(["fail", "invalid"])(
+    "refuses an explicitly enrolled receipt with decision %s",
+    async (decision) => {
+      const row = statement();
+      const signed = signedFixture({
+        ...row,
+        predicate: {
+          ...row.predicate,
+          gate_decision: decision,
+          gate_reasons: ["synthetic threshold exceeded"],
+          metadata: { provider: "stub", ground_truth: false },
+        },
+      });
+      inputs.set(
+        "policy-json",
+        JSON.stringify({
+          required_gates: [row.predicate.gate_id],
+          descriptive_metadata_gates: [row.predicate.gate_id],
+        }),
+      );
+      writeRows([signed.bundle]);
+      await runVerified(signed.trust);
+      expect(outputs.get("decision")).toBe("block");
+      if (decision === "fail") {
+        expect(decide).toHaveBeenCalledOnce();
+        expect(outputs.get("verification-status")).toBe("verified");
+      } else {
+        expect(decide).not.toHaveBeenCalled();
+      }
+    },
+  );
+  it.each([false, true])(
+    "keeps a mixed J-Rig row under its provenance checks (required=%j)",
+    async (requireSkill) => {
+      const gateRow = statement();
+      const metadata = { provider: "stub", ground_truth: false };
+      const gate = signedFixture({
+        ...gateRow,
+        predicate: { ...gateRow.predicate, metadata },
+      });
+      const skillId = "j-rig:local:development-skill";
+      const skill = signedFixture(
+        {
+          ...gateRow,
+          subject: [{ ...gateRow.subject[0], name: skillId }],
+          predicate: { ...gateRow.predicate, gate_id: skillId, metadata },
+        },
+        gate.keys,
+      );
+      writeRows([gate.bundle, skill.bundle]);
+      inputs.set(
+        "policy-json",
+        JSON.stringify({
+          required_gates: requireSkill
+            ? [gateRow.predicate.gate_id, skillId]
+            : [gateRow.predicate.gate_id],
+          descriptive_metadata_gates: [gateRow.predicate.gate_id],
+        }),
+      );
+      await runVerified(gate.trust);
+      expect(outputs.get("verification-status")).toBe("verified");
+      expect(outputs.get("decision")).toBe("block");
+      if (requireSkill) {
+        // Required real-skill promotion evidence is checked before delegation.
+        expect(decide).not.toHaveBeenCalled();
+        expect(outputs.get("reasons")).toContain("skill-promotion");
+      } else {
+        expect(decide).toHaveBeenCalledOnce();
+        const reasons: string[] = JSON.parse(outputs.get("reasons")!);
+        expect(
+          reasons.some(
+            (reason) =>
+              reason.includes("forbidden provider 'stub'") &&
+              reason.includes(skillId),
+          ),
+        ).toBe(true);
+        expect(
+          reasons.some((reason) => reason.includes(gateRow.predicate.gate_id)),
+        ).toBe(false);
+      }
     },
   );
   it.each(["", "not-json", "x".repeat(64 * 1024 + 1)])(

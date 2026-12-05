@@ -174,10 +174,10 @@ requires the lineage gate.
 ```
 
 `required_gates` patterns match `gate_id` values; `*` is the only wildcard.
-`forbid_providers` (default `["stub"]`) blocks any row whose
+`forbid_providers` (default `["stub"]`) by default blocks a row whose
 `predicate.metadata.provider` is listed, and `require_ground_truth` (default
-`true`) blocks any row whose `predicate.metadata.ground_truth` is `false`, as
-J-Rig's `STUB-PROVIDERS.md` § 3 requires of every consumer. Rows without those
+`true`) by default blocks a row whose `predicate.metadata.ground_truth` is `false`, as
+described in J-Rig's `STUB-PROVIDERS.md` § 3. Rows without those
 fields, such as deterministic gates, are unaffected; accepting stub evidence
 takes both `"forbid_providers": []` and `"require_ground_truth": false`.
 These two switches apply to **every row** in the bundle. On the released
@@ -200,6 +200,26 @@ policies that admit J-Rig measurements and depend on their provenance.
 Signer verification, subject binding, and required passing decisions still
 apply to the two generic gates. Use a reviewed policy supplied independently
 of the signed receipt.
+
+On Action revisions bundling rollout-gate 2.3.0, a release owner can classify
+individual generic gate-result IDs as descriptive in the protected rollout
+policy. For example:
+
+```json
+{
+  "required_gates": ["bench:ci:build", "j-rig:local:review"],
+  "descriptive_metadata_gates": ["bench:ci:build"],
+  "allow_unknown_gates": false
+}
+```
+
+The list defaults to empty and accepts exact subject IDs. Only the listed
+gate-result IDs skip the two metadata checks. Every other row, including
+optional J-Rig measurements, keeps the owner's provider and ground-truth
+checks. The signed Action still verifies every receipt, validates its schema,
+checks required passing decisions, and applies its report-binding and required
+skill-promotion checks where applicable. The immutable v1.0.0 Action rejects
+the new field.
 
 Defaults (everything except `required_gates` is optional) are the fail-closed
 ones documented by
