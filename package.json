@@ -1,6 +1,6 @@
 {
   "name": "intent-rollout-gate-action",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "GitHub Action shell for the Intent Rollout Gate. All decision logic is delegated to @intentsolutions/rollout-gate (thin shell per Blueprint A).",
   "license": "Apache-2.0",
@@ -10,7 +10,7 @@
   },
   "main": "dist/index.js",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --target=node22.22 --format=cjs --outfile=dist/index.js",
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22.22 --format=cjs --outfile=dist/index.js && node scripts/copy-rollout-gate-notices.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -23,7 +23,7 @@
   "dependencies": {
     "@actions/core": "^3.0.1",
     "@intentsolutions/core": "0.11.1",
-    "@intentsolutions/rollout-gate": "2.2.0",
+    "@intentsolutions/rollout-gate": "2.3.0",
     "@sigstore/bundle": "5.0.1",
     "@sigstore/tuf": "5.0.1",
     "@sigstore/verify": "4.1.3",

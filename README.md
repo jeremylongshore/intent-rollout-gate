@@ -48,8 +48,8 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    threshold, and executed no-regression evidence; missing, stale, advisory,
    or inconsistent producer metadata blocks before delegation. Optional
    unknown local rows retain the delegated package's compatibility behavior.
-5. **Delegates the decision** to `decide(bundle, policy)` from
-   [`@intentsolutions/rollout-gate@2.2.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
+5. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
+   [`@intentsolutions/rollout-gate@2.3.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
    Row validation reuses the kernel `@intentsolutions/core` gate-result/v1
    statement schema — no schema is re-declared anywhere in this repo.
 6. **Reports**: `decision` + `reasons` outputs, a markdown step summary with
@@ -174,10 +174,10 @@ requires the lineage gate.
 ```
 
 `required_gates` patterns match `gate_id` values; `*` is the only wildcard.
-`forbid_providers` (default `["stub"]`) blocks any row whose
+`forbid_providers` (default `["stub"]`) by default blocks a row whose
 `predicate.metadata.provider` is listed, and `require_ground_truth` (default
-`true`) blocks any row whose `predicate.metadata.ground_truth` is `false`, as
-J-Rig's `STUB-PROVIDERS.md` § 3 requires of every consumer. Rows without those
+`true`) by default blocks a row whose `predicate.metadata.ground_truth` is `false`, as
+described in J-Rig's `STUB-PROVIDERS.md` § 3. Rows without those
 fields, such as deterministic gates, are unaffected; accepting stub evidence
 takes both `"forbid_providers": []` and `"require_ground_truth": false`.
 These two switches apply to **every row** in the bundle. On the released
@@ -200,6 +200,30 @@ policies that admit J-Rig measurements and depend on their provenance.
 Signer verification, subject binding, and required passing decisions still
 apply to the two generic gates. Use a reviewed policy supplied independently
 of the signed receipt.
+
+On Action revisions bundling rollout-gate 2.3.0, a release owner can classify
+individual generic gate-result IDs as descriptive in the protected rollout
+policy. For example:
+
+```json
+{
+  "required_gates": ["bench:ci:build", "j-rig:local:review"],
+  "descriptive_metadata_gates": ["bench:ci:build"],
+  "allow_unknown_gates": false
+}
+```
+
+The list defaults to empty and accepts exact subject IDs. The release owner
+must authorize the **single signer** in the protected verification policy to
+produce every listed ID for this invocation. Keep separate invocations for
+signers with different gate assignments. The raw compatibility helper blocks
+any policy with a nonempty list. Only the listed
+gate-result IDs skip the two metadata checks. Every other row, including
+optional J-Rig measurements, keeps the owner's provider and ground-truth
+checks. The signed Action still verifies every receipt, validates its schema,
+checks required passing decisions, and applies its report-binding and required
+skill-promotion checks where applicable. The immutable v1.0.0 Action rejects
+the new field.
 
 Defaults (everything except `required_gates` is optional) are the fail-closed
 ones documented by

@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import * as core from "@actions/core";
 import {
   decide,
+  decideAuthenticated,
   parsePolicy,
   type DecideResult,
   type RolloutPolicy,
@@ -617,6 +618,7 @@ async function execute(
 
     // Bundle file: missing / unreadable / non-JSON → block (fail closed).
     let bundle: unknown;
+    let evaluate = decide;
     try {
       if (verificationRequired) {
         trust ??= await prepareTrust?.();
@@ -630,6 +632,9 @@ async function execute(
           : "contains-private-unanchored";
         core.setOutput("verification-transparency", transparency);
         bundle = rows.map((row) => row.statement);
+        // Every admitted row matched this invocation's protected signer and
+        // subject binding. The raw compatibility path keeps the plain evaluator.
+        evaluate = decideAuthenticated;
         core.setOutput("verification-status", "verified");
       } else {
         bundle = JSON.parse(readFileSync(bundlePath, "utf8")) as unknown;
@@ -720,7 +725,7 @@ async function execute(
 
     // ALL decision logic lives in @intentsolutions/rollout-gate.
     // decide() never throws; the outer try/catch is belt-and-suspenders.
-    const result = decide(decisionBundle, policy);
+    const result = evaluate(decisionBundle, policy);
     await conclude(
       result.decision,
       result.reasons,

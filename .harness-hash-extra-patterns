@@ -18,6 +18,9 @@ tsconfig.json
 src/**/*.ts
 .harness-hash-extra-patterns
 
+# Published distribution build.
+scripts/copy-rollout-gate-notices.mjs
+
 # Offline self-consumer producer: exact Statement signing and no public witnesses.
 scripts/sign-local-evidence.mjs
 pnpm-workspace.yaml

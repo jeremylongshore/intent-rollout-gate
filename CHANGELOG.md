@@ -13,6 +13,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
+## [1.1.0] - 2026-12-05
+
+### Added
+
+- Release owners can use `descriptive_metadata_gates` to name exact gate IDs whose
+  provider and ground-truth annotations are descriptive. The signed Action verifies
+  each receipt against its protected signer and subject before applying the policy.
+  An empty list preserves the existing provider checks, and the raw compatibility
+  helper rejects nonempty enrollment.
+
+- The signed-only reusable workflow authenticates caller-run artifacts, checks
+  the expected source revision, and exposes a decision after binding succeeds.
+  The caller example pins the workflow by commit, and existing callers of the
+  compatibility workflow keep their original interface.
+
+### Changed
+
+- Document the v1.0.0 release owner's bundle-wide opt-out for homogeneous
+  generic receipts and how to restrict it to an approved list of gate IDs.
+- Embed the published decision library at 2.3.0 and distribute its notices
+  alongside the checked-in Action.
+
+### Security
+
+- Update the locked minimatch dependency to 11.0.10 for GHSA-3924-r96c-gp9w.
+
 ## [1.0.0] - 2026-12-02
 
 ### Security
@@ -238,7 +264,8 @@ This release satisfies DR-002 § 6 acceptance criteria **1** (frozen consumption
 
 - **License relicensed from MIT to Apache 2.0** (#12, commit `295cbe4`) — BREAKING. Mirrors the audit-harness (#32) and `j-rig-skill-binary-eval` (#73) relicenses. Per Blueprint A, the 5-repo IEP taxonomy standardizes on Apache 2.0 for downstream-friendly patent grant.
 
-[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.2...v1.0.0
 [0.3.2]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.0...v0.3.1
