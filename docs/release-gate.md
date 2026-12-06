@@ -1,7 +1,7 @@
 # Gate a release with signed evidence
 
-The `release-gate-v1.yml` reusable workflow authenticates the caller's evidence with the released
-v1.0.0 Action, evaluates the release policy, and binds every authenticated
+The `release-gate-v1.yml` reusable workflow authenticates the caller's evidence with its pinned
+Action, evaluates the release policy, and binds every authenticated
 row to the expected source revision before exposing an allow decision.
 
 ## Call the workflow
@@ -19,8 +19,9 @@ row to the expected source revision before exposing an allow decision.
    permissions and review.
 3. Add the [release gate job](examples/release.yml) to the same workflow.
    Pin the reusable workflow to a reviewed commit containing the signed-only
-   interface. The separate Action pin inside it is
-   `cd711f9096781655166f9867dc83784063758ca5` (v1.0.0).
+   interface. For `descriptive_metadata_gates`, choose a workflow revision that pins
+   Action commit `06210a4611bc6fcb403f9869fcee67525c8d34f8` or a reviewed successor. Earlier
+   workflow revisions invoking the v1.0.0 Action reject this policy field.
 4. Protect downstream deployment with a successful job dependency and
    `needs.release-gate.outputs.decision == 'allow'`.
 

@@ -73,7 +73,7 @@ Configure `ROLLOUT_VERIFICATION_POLICY_JSON` in the protected caller independent
 of that artifact. The rollout policy identifies the gates required for this release.
 
 ```yaml
-- uses: jeremylongshore/intent-rollout-gate@v1.0.0
+- uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8
   id: gate
   with:
     bundle-path: evidence/signed-rows.json
@@ -133,15 +133,15 @@ Use the [reusable release gate](docs/release-gate.md) to authenticate signed
 evidence uploaded by a producer in the same workflow run. It checks each row
 against your protected signer policy and expected source commit before
 reporting the rollout decision. The [caller example](docs/examples/release.yml)
-shows the job dependency and inputs. The workflow pins the released v1.0.0
-Action by full commit SHA.
+shows the job dependency and inputs. To enable scoped receipt policies, pin a
+workflow revision whose internal Action pin is `06210a4611bc6fcb403f9869fcee67525c8d34f8`.
 
 For generic report promotion, make the report and its lineage evidence one
 explicit hand-off. The report file is kept unsigned and local; the Evidence
 Bundle row is the attested statement about those exact bytes:
 
 ```yaml
-      - uses: jeremylongshore/intent-rollout-gate@v1.0.0
+      - uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8
         id: promotion
         with:
           bundle-path: evidence/signed-promotion-rows.json
