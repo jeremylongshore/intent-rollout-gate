@@ -68,7 +68,7 @@ jobs:
 
       - name: Authenticate signed rows and evaluate the release policy
         id: gate
-        uses: jeremylongshore/intent-rollout-gate@cd711f9096781655166f9867dc83784063758ca5 # v1.0.0
+        uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8 # signed Action with scoped receipt policy
         with:
           bundle-path: ${{ runner.temp }}/signed-release-input/signed-rows.json
           verification-policy-json: ${{ inputs.verification-policy-json }}

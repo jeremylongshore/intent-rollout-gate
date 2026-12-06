@@ -52,7 +52,7 @@ jobs:
     uses: ./.github/workflows/release-gate-v1.yml
     with:
       signed-artifact-id: ${{ needs.signed-fixture.outputs.artifact-id }}
-      policy-path: tests/fixtures/release-gate/policy.json
+      policy-path: tests/fixtures/release-gate/scoped-policy.json
       expected-source-commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
       # Offline fixture key, pinned independently from the supplied archive.
       verification-policy-json: >-
@@ -131,7 +131,7 @@ jobs:
 
       - name: Supply an unsigned bundle to the released verifier in report-only mode
         id: unsigned
-        uses: jeremylongshore/intent-rollout-gate@cd711f9096781655166f9867dc83784063758ca5 # v1.0.0
+        uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8 # signed Action with scoped receipt policy
         continue-on-error: true
         with:
           bundle-path: tests/fixtures/evidence/allow-bundle.json
