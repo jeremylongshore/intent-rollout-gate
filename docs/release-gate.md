@@ -19,8 +19,9 @@ row to the expected source revision before exposing an allow decision.
    permissions and review.
 3. Add the [release gate job](examples/release.yml) to the same workflow.
    Pin the reusable workflow to a reviewed commit containing the signed-only
-   interface. For `descriptive_metadata_gates`, choose a workflow revision that pins
-   Action commit `06210a4611bc6fcb403f9869fcee67525c8d34f8` or a reviewed successor. Earlier
+   interface. The example pins workflow commit `66825d1b3bcff92dc8556bcd31c6de00cbe63ae7`.
+   Its `descriptive_metadata_gates` support comes from
+   Action commit `06210a4611bc6fcb403f9869fcee67525c8d34f8` inside the workflow. Earlier
    workflow revisions invoking the v1.0.0 Action reject this policy field.
 4. Protect downstream deployment with a successful job dependency and
    `needs.release-gate.outputs.decision == 'allow'`.
