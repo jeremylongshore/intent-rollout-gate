@@ -13,7 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
-## [1.1.0] - 2026-12-05
+## [1.1.0] - prepared 2026-12-05
+
+At the 2026-12-06 release check, 1.1.0 was prepared on main and the latest
+published tag was v1.0.0. The [GitHub releases](https://github.com/jeremylongshore/intent-rollout-gate/releases)
+list records publication.
 
 ### Added
 
@@ -25,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The signed-only reusable workflow authenticates caller-run artifacts, checks
   the expected source revision, and exposes a decision after binding succeeds.
+  The workflow at `66825d1` uses the authenticated scoped-policy Action from
+  `06210a4`, with signed allow and block cases in its workflow self-test.
   The caller example pins the workflow by commit, and existing callers of the
   compatibility workflow keep their original interface.
 
@@ -264,8 +270,8 @@ This release satisfies DR-002 § 6 acceptance criteria **1** (frozen consumption
 
 - **License relicensed from MIT to Apache 2.0** (#12, commit `295cbe4`) — BREAKING. Mirrors the audit-harness (#32) and `j-rig-skill-binary-eval` (#73) relicenses. Per Blueprint A, the 5-repo IEP taxonomy standardizes on Apache 2.0 for downstream-friendly patent grant.
 
-[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...v1.1.0
+[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/66825d1b3bcff92dc8556bcd31c6de00cbe63ae7...HEAD
+[1.1.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...66825d1b3bcff92dc8556bcd31c6de00cbe63ae7
 [1.0.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.2...v1.0.0
 [0.3.2]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.0...v0.3.1

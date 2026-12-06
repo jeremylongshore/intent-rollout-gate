@@ -6,9 +6,7 @@ jobs:
     needs: signed-evidence
     permissions:
       contents: read
-    # This earlier pin accepts the v1.0.0 policy. For scoped metadata, select
-    # the reviewed workflow revision described in docs/release-gate.md.
-    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate-v1.yml@65741f0a88c6846e80cda60d833f56bbe9ebda8a
+    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate-v1.yml@66825d1b3bcff92dc8556bcd31c6de00cbe63ae7
     with:
       signed-artifact-id: ${{ needs.signed-evidence.outputs.artifact-id }}
       verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
