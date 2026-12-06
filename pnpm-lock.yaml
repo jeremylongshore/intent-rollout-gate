@@ -5,15 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@actions/core@3.0.1':
-    hash: 8216a1646045c96a2119e45a7eb5e8152c77c87ef6a38d80b6f111c3568bd323
-    path: patches/@actions__core@3.0.1.patch
-  '@sigstore/tuf@5.0.1':
-    hash: a9f27f954e99731b41f713d06ee936a3174e0fa0f6ede34b03bdcefb60f37bde
-    path: patches/@sigstore__tuf@5.0.1.patch
-  undici@6.29.1:
-    hash: 9add0c0b654855dae337e6617cfbfe4294b4b61ab15f4bf1fdcd7e0457c0bec0
-    path: patches/undici@6.29.1.patch
+  '@actions/core@3.0.1': 8216a1646045c96a2119e45a7eb5e8152c77c87ef6a38d80b6f111c3568bd323
+  '@sigstore/tuf@5.0.1': a9f27f954e99731b41f713d06ee936a3174e0fa0f6ede34b03bdcefb60f37bde
+  undici@6.29.1: 9add0c0b654855dae337e6617cfbfe4294b4b61ab15f4bf1fdcd7e0457c0bec0
 
 importers:
 
@@ -23,8 +17,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1(patch_hash=8216a1646045c96a2119e45a7eb5e8152c77c87ef6a38d80b6f111c3568bd323)
       '@intentsolutions/core':
-        specifier: 0.11.1
-        version: 0.11.1
+        specifier: 0.12.1
+        version: 0.12.1
       '@intentsolutions/rollout-gate':
         specifier: 2.3.0
         version: 2.3.0
@@ -33,7 +27,7 @@ importers:
         version: 5.0.1
       '@sigstore/tuf':
         specifier: 5.0.1
-        version: 5.0.1(patch_hash=a9f27f954e99731b41f713d06ee936a3174e0fa0f6ede34b03bdcefb60f37bde)
+        version: 5.0.1(patch_hash=a9f27f954e99731b41f713d06ee936a3174e0fa0f6ede34b03bdcefb60f37bde)(supports-color@7.2.0)
       '@sigstore/verify':
         specifier: 4.1.3
         version: 4.1.3
@@ -49,7 +43,7 @@ importers:
         version: 4.0.1
       '@sigstore/mock':
         specifier: 0.13.1
-        version: 0.13.1(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))
+        version: 0.13.1(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(supports-color@7.2.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))
       '@sigstore/protobuf-specs':
         specifier: 0.5.2
         version: 0.5.2
@@ -58,7 +52,7 @@ importers:
         version: 5.0.0
       '@sigstore/sign':
         specifier: 5.1.0
-        version: 5.1.0
+        version: 5.1.0(supports-color@7.2.0)
       '@types/node':
         specifier: ^22.0.0
         version: 22.19.21
@@ -281,8 +275,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@intentsolutions/core@0.11.1':
-    resolution: {integrity: sha512-XimT28dIjiNXCS9BIxKGAXYoPAIBsZ2pIgqvYUWcXXHD7MhAhUoJthI+TL03Jk6N4q9/TZumXW3huQSVOYutYg==}
+  '@intentsolutions/core@0.12.1':
+    resolution: {integrity: sha512-aV1kyOtHFhrZgcjlDo0u89GFVXAx6HB8I8CMTUh4pTDe5/d40xPPulSaEIQmnLGnEuZodwsTdr+1+VoLCGeFKA==}
     engines: {node: '>=20.0.0', pnpm: '>=9.0.0'}
 
   '@intentsolutions/rollout-gate@2.3.0':
@@ -1333,7 +1327,7 @@ snapshots:
 
   '@intentsolutions/audit-harness@2.0.0': {}
 
-  '@intentsolutions/core@0.11.1':
+  '@intentsolutions/core@0.12.1':
     dependencies:
       zod: 4.6.7
 
@@ -1354,13 +1348,13 @@ snapshots:
 
   '@noble/hashes@2.4.0': {}
 
-  '@npmcli/agent@5.0.2':
+  '@npmcli/agent@5.0.2(supports-color@7.2.0)':
     dependencies:
       agent-base: 9.0.0
-      http-proxy-agent: 9.1.0
-      https-proxy-agent: 9.1.0
+      http-proxy-agent: 9.1.0(supports-color@7.2.0)
+      https-proxy-agent: 9.1.0(supports-color@7.2.0)
       lru-cache: 11.5.3
-      socks-proxy-agent: 10.1.0
+      socks-proxy-agent: 10.1.0(supports-color@7.2.0)
     transitivePeerDependencies:
       - kerberos
       - supports-color
@@ -1571,7 +1565,7 @@ snapshots:
 
   '@sigstore/core@4.0.1': {}
 
-  '@sigstore/mock@0.13.1(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))':
+  '@sigstore/mock@0.13.1(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(supports-color@7.2.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))':
     dependencies:
       '@peculiar/webcrypto': 2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))
       '@peculiar/x509': 3.1.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(asn1js@4.1.0)
@@ -1580,7 +1574,7 @@ snapshots:
       bytestreamjs: 2.0.1
       canonicalize: 5.1.0
       jose: 5.10.0
-      nock: 13.5.6
+      nock: 13.5.6(supports-color@7.2.0)
       pkijs: 4.0.1(asn1js@4.1.0)
       pvutils: 1.2.0
       reflect-metadata: 0.2.2
@@ -1594,22 +1588,22 @@ snapshots:
 
   '@sigstore/rekor-types@5.0.0': {}
 
-  '@sigstore/sign@5.1.0':
+  '@sigstore/sign@5.1.0(supports-color@7.2.0)':
     dependencies:
       '@gar/promise-retry': 1.0.3
       '@sigstore/bundle': 5.0.1
       '@sigstore/core': 4.0.1
       '@sigstore/protobuf-specs': 0.5.2
-      make-fetch-happen: 16.0.2
+      make-fetch-happen: 16.0.2(supports-color@7.2.0)
       proc-log: 7.0.0
     transitivePeerDependencies:
       - kerberos
       - supports-color
 
-  '@sigstore/tuf@5.0.1(patch_hash=a9f27f954e99731b41f713d06ee936a3174e0fa0f6ede34b03bdcefb60f37bde)':
+  '@sigstore/tuf@5.0.1(patch_hash=a9f27f954e99731b41f713d06ee936a3174e0fa0f6ede34b03bdcefb60f37bde)(supports-color@7.2.0)':
     dependencies:
       '@sigstore/protobuf-specs': 0.5.2
-      tuf-js: 6.0.3
+      tuf-js: 6.0.3(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -1801,9 +1795,11 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  debug@4.4.3:
+  debug@4.4.3(supports-color@7.2.0):
     dependencies:
       ms: 2.1.3
+    optionalDependencies:
+      supports-color: 7.2.0
 
   es-module-lexer@2.3.2: {}
 
@@ -1865,19 +1861,19 @@ snapshots:
 
   http-cache-semantics@4.3.0: {}
 
-  http-proxy-agent@9.1.0:
+  http-proxy-agent@9.1.0(supports-color@7.2.0):
     dependencies:
       agent-base: 9.0.0
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@7.2.0)
       proxy-agent-negotiate: 1.1.0
     transitivePeerDependencies:
       - kerberos
       - supports-color
 
-  https-proxy-agent@9.1.0:
+  https-proxy-agent@9.1.0(supports-color@7.2.0):
     dependencies:
       agent-base: 9.0.0
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@7.2.0)
       proxy-agent-negotiate: 1.1.0
     transitivePeerDependencies:
       - kerberos
@@ -1925,10 +1921,10 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  make-fetch-happen@16.0.2:
+  make-fetch-happen@16.0.2(supports-color@7.2.0):
     dependencies:
       '@gar/promise-retry': 1.0.3
-      '@npmcli/agent': 5.0.2
+      '@npmcli/agent': 5.0.2(supports-color@7.2.0)
       '@npmcli/redact': 5.0.0
       cacache: 21.0.2
       http-cache-semantics: 4.3.0
@@ -1990,9 +1986,9 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  nock@13.5.6:
+  nock@13.5.6(supports-color@7.2.0):
     dependencies:
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@7.2.0)
       json-stringify-safe: 5.0.1
       propagate: 2.0.1
     transitivePeerDependencies:
@@ -2079,10 +2075,10 @@ snapshots:
 
   smart-buffer@4.2.0: {}
 
-  socks-proxy-agent@10.1.0:
+  socks-proxy-agent@10.1.0(supports-color@7.2.0):
     dependencies:
       agent-base: 9.0.0
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@7.2.0)
       socks: 2.8.11
     transitivePeerDependencies:
       - supports-color
@@ -2123,11 +2119,11 @@ snapshots:
     dependencies:
       tslib: 1.14.1
 
-  tuf-js@6.0.3:
+  tuf-js@6.0.3(supports-color@7.2.0):
     dependencies:
       '@gar/promise-retry': 1.0.3
       '@tufjs/models': 5.0.3
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
 
