@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phase, VerificationFailure } from "./failure";
 import { verifyRow, type RowTrustPolicy, type VerifiedRow } from "./verify-row";
 
 export const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
@@ -18,11 +19,28 @@ export function verifyArtifactSet(
   bytes: Uint8Array,
   trust: RowTrustPolicy,
 ): readonly VerifiedRow[] {
-  if (bytes.byteLength > MAX_ARTIFACT_BYTES)
-    throw new Error("signed artifact set exceeds size limit");
-  const input: unknown = JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-  );
-  const container = containerSchema.parse(input);
-  return container.rows.map((row) => verifyRow(JSON.stringify(row), trust));
+  const container = phase("artifact-format", () => {
+    if (bytes.byteLength > MAX_ARTIFACT_BYTES)
+      throw new Error("signed artifact set exceeds size limit");
+    const input: unknown = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    );
+    return containerSchema.parse(input);
+  });
+  return container.rows.map((row, index) => {
+    try {
+      return verifyRow(JSON.stringify(row), trust);
+    } catch (err) {
+      const failure =
+        err instanceof VerificationFailure
+          ? err
+          : new VerificationFailure(
+              "artifact-format",
+              err instanceof Error ? err.message : String(err),
+              null,
+              { cause: err },
+            );
+      throw failure.withRow(index);
+    }
+  });
 }
