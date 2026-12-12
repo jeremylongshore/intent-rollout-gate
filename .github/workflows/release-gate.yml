@@ -78,7 +78,7 @@ permissions:
 
 jobs:
   compatibility:
-    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml@cd711f9096781655166f9867dc83784063758ca5 # v1.0.0 compatibility workflow
+    uses: jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml@e906c098c688a630400abd3c06ae294f5ef65be1 # v1.0.0 compatibility workflow
     with:
       gate-commands: ${{ inputs.gate-commands }}
       signed-artifact-id: ${{ inputs.signed-artifact-id }}
