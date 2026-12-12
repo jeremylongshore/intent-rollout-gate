@@ -61672,6 +61672,29 @@ function bundleRows(bundle) {
   }
   return null;
 }
+function validateRevisionBinding(bundle, expectedCommitSha) {
+  if (expectedCommitSha === "") return [];
+  const expected = expectedCommitSha.toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(expected)) {
+    return ["expected-commit-sha must be a full 40-character hex commit SHA"];
+  }
+  const rows = bundleRows(bundle) ?? [];
+  const reasons = [];
+  rows.forEach((row, index) => {
+    if (row === null || typeof row !== "object" || row.predicateType !== GATE_RESULT_V1_URI2) {
+      return;
+    }
+    const predicate = row.predicate;
+    const gateId = predicate !== null && typeof predicate === "object" ? String(predicate.gate_id) : "<unknown>";
+    const commit = predicate !== null && typeof predicate === "object" ? predicate.commit_sha : void 0;
+    if (commit !== expected) {
+      reasons.push(
+        `gate '${gateId}' at index ${index} was evaluated at commit ${typeof commit === "string" ? commit : "<missing>"}, not the expected release commit ${expected}`
+      );
+    }
+  });
+  return reasons;
+}
 function validateReportBinding(bundle, reportPath, auditManifestPath = "") {
   if (reportPath === "") {
     return auditManifestPath === "" ? [] : ["audit-manifest-path requires report-path"];
@@ -62009,6 +62032,14 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
       warning(
         `${kernelInvalid} gate-result/v1 predicate body(ies) failed kernel @intentsolutions/core GateResultV1Schema validation (advisory only; decision is unaffected)`
       );
+    }
+    const revisionBindingReasons = validateRevisionBinding(
+      bundle,
+      getInput("expected-commit-sha").trim()
+    );
+    if (revisionBindingReasons.length > 0) {
+      await conclude("block", revisionBindingReasons, null, failOnBlock);
+      return;
     }
     const reportBindingReasons = validateReportBinding(
       bundle,
