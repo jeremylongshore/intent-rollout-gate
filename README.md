@@ -259,6 +259,7 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | Output | Purpose |
 | --- | --- |
 | `verification-transparency` | `all-inclusion` when every authenticated row has verified inclusion; `contains-private-unanchored` when at least one row is privately signed without inclusion; `not-verified` before authentication. Also shown in the summary; independent of the verdict. |
+| `verification-failure-class` | Set only when `verification-status` is `failed`: `trust-configuration`, `artifact-format`, `signature-missing`, `untrusted-signer`, `signature-invalid`, `statement-unsupported`, `predicate-invalid`, `subject-binding`, `transparency` or `unclassified`. The block reason repeats it with the failing row index. Every class blocks; the class says which check refused the evidence and carries no key, certificate, path or identity detail. With a keyed signer, a payload edited after signing and a signature by another key under the trusted hint are both `signature-invalid`. |
 | `verification-status` | `verified` after every row authenticates; `failed` on trust/authentication/format failure; `not-verified` if earlier wiring validation stops execution. Independent of the policy verdict and report-only exit knobs. |
 | `decision` | `allow` or `block`, verbatim from `@intentsolutions/rollout-gate` (`allow` ≙ ship, `block` ≙ no-ship in the pre-implementation vocabulary; `not-implemented` is retired). |
 | `reasons` | JSON array string of every blocking reason — empty array exactly when `decision` is `allow`. |

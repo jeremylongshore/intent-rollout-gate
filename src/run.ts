@@ -34,6 +34,7 @@ import {
 } from "@intentsolutions/core/validators/v1";
 import { renderSummary, type RefinerAdvisoryRow } from "./summary";
 import { validateSkillPromotionBinding } from "./skill-promotion";
+import { phase, phaseAsync, VerificationFailure } from "./verification/failure";
 import { loadTrustedPolicy } from "./verification/trusted-loader";
 import { readSignedArtifacts } from "./verification/read-artifacts";
 import { verifyArtifactSet } from "./verification/verify-artifacts";
@@ -675,9 +676,15 @@ async function execute(
     let evaluate = decide;
     try {
       if (verificationRequired) {
-        trust ??= await prepareTrust?.();
-        if (!trust) throw new Error("trusted verification policy is required");
-        const bytes = readSignedArtifacts(bundlePath);
+        trust ??= await phaseAsync("trust-configuration", async () => {
+          const prepared = await prepareTrust?.();
+          if (!prepared)
+            throw new Error("trusted verification policy is required");
+          return prepared;
+        });
+        const bytes = phase("artifact-format", () =>
+          readSignedArtifacts(bundlePath),
+        );
         const rows = verifyArtifactSet(bytes, trust);
         transparency = rows.every(
           (row) => row.transparency === "verified-inclusion",
@@ -694,12 +701,24 @@ async function execute(
         bundle = JSON.parse(readFileSync(bundlePath, "utf8")) as unknown;
       }
     } catch (err) {
-      if (verificationRequired) core.setOutput("verification-status", "failed");
+      if (verificationRequired) {
+        core.setOutput("verification-status", "failed");
+        core.setOutput(
+          "verification-failure-class",
+          err instanceof VerificationFailure
+            ? err.failureClass
+            : "unclassified",
+        );
+      }
       await conclude(
         "block",
         [
           verificationRequired
-            ? "Evidence authentication or signed artifact format failed"
+            ? `Evidence authentication or signed artifact format failed (${
+                err instanceof VerificationFailure
+                  ? err.summary()
+                  : "unclassified"
+              })`
             : `unreadable or invalid-JSON Evidence Bundle at '${bundlePath}': ${errMessage(err)}`,
         ],
         null,

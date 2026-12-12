@@ -122,6 +122,13 @@ inputs:
 outputs:
   verification-transparency:
     description: "all-inclusion, contains-private-unanchored, or not-verified; independent of rollout verdict."
+  verification-failure-class:
+    description: >-
+      Set only when evidence authentication fails: trust-configuration,
+      artifact-format, signature-missing, untrusted-signer, signature-invalid,
+      statement-unsupported, predicate-invalid, subject-binding, transparency or
+      unclassified. The reason also names the failing row index. Every class
+      blocks; the class only says which check refused the evidence.
   verification-status:
     description: >-
       verified only after every signed row authenticates; failed on trust,

@@ -61249,6 +61249,54 @@ function validateSkillPromotionBinding(bundle, policy) {
   return reasons;
 }
 
+// src/verification/failure.ts
+var VerificationFailure = class _VerificationFailure extends Error {
+  /**
+   * `message` keeps the internal detail for tests and debugging; it is never
+   * surfaced in Action reasons. Use {@link VerificationFailure.summary}.
+   */
+  constructor(failureClass, detail = failureClass, rowIndex = null, options) {
+    super(detail, options);
+    this.failureClass = failureClass;
+    this.rowIndex = rowIndex;
+    this.name = "VerificationFailure";
+  }
+  failureClass;
+  rowIndex;
+  /** Non-sensitive public form: the class and, when known, the row index. */
+  summary() {
+    return this.rowIndex === null ? this.failureClass : `${this.failureClass} at row ${this.rowIndex}`;
+  }
+  withRow(rowIndex) {
+    return new _VerificationFailure(this.failureClass, this.message, rowIndex, {
+      cause: this.cause
+    });
+  }
+};
+function detailOf(err) {
+  return err instanceof Error ? err.message : String(err);
+}
+function phase(failureClass, fn) {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof VerificationFailure) throw err;
+    throw new VerificationFailure(failureClass, detailOf(err), null, {
+      cause: err
+    });
+  }
+}
+async function phaseAsync(failureClass, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof VerificationFailure) throw err;
+    throw new VerificationFailure(failureClass, detailOf(err), null, {
+      cause: err
+    });
+  }
+}
+
 // src/verification/trusted-loader.ts
 var import_node_crypto = require("node:crypto");
 var import_node_fs = require("node:fs");
@@ -61342,7 +61390,10 @@ function requireStatement(payload) {
     new TextDecoder("utf-8", { fatal: true }).decode(payload)
   );
   if (!record2(statement) || statement._type !== STATEMENT_TYPE || statement.predicateType !== PREDICATE_TYPE && statement.predicateType !== SKILL_REFINER_PASS_V1_URI) {
-    throw new Error("unsupported evidence statement");
+    throw new VerificationFailure(
+      "statement-unsupported",
+      "unsupported evidence statement"
+    );
   }
   if (statement.predicateType === SKILL_REFINER_PASS_V1_URI) {
     const advisory = SkillRefinerPassV1Schema.safeParse(statement.predicate);
@@ -61351,21 +61402,33 @@ function requireStatement(payload) {
     if (!Array.isArray(statement.subject) || !statement.subject.some(
       (subject2) => record2(subject2) && typeof subject2.name === "string" && subject2.name.length > 0 && record2(subject2.digest) && subject2.digest.sha256 === digest
     ))
-      throw new Error("refiner subject does not bind result snapshot");
+      throw new VerificationFailure(
+        "subject-binding",
+        "refiner subject does not bind result snapshot"
+      );
     return statement;
   }
-  const predicate = GateResultV1Schema2.parse(statement.predicate);
+  const predicate = phase(
+    "predicate-invalid",
+    () => GateResultV1Schema2.parse(statement.predicate)
+  );
   const hash2 = predicate.input_hash;
   if (!/^sha256:[a-f0-9]{64}$/.test(hash2))
-    throw new Error("invalid input digest");
+    throw new VerificationFailure("predicate-invalid", "invalid input digest");
   const matchingSubjects = Array.isArray(statement.subject) ? statement.subject.filter(
     (subject2) => record2(subject2) && subject2.name === predicate.gate_id
   ) : [];
   if (matchingSubjects.length !== 1)
-    throw new Error("ambiguous or missing gate subject");
+    throw new VerificationFailure(
+      "subject-binding",
+      "ambiguous or missing gate subject"
+    );
   const subject = matchingSubjects[0];
   if (!record2(subject) || !record2(subject.digest) || subject.digest.sha256 !== hash2.slice(7)) {
-    throw new Error("subject identity or digest mismatch");
+    throw new VerificationFailure(
+      "subject-binding",
+      "subject identity or digest mismatch"
+    );
   }
   return statement;
 }
@@ -61432,47 +61495,65 @@ function requireEntryProofs(entity) {
   }
 }
 function verifyRow(bundleJson, trust) {
-  if (Buffer.byteLength(bundleJson) > MAX_ROW_BYTES)
-    throw new Error("evidence row exceeds size limit");
-  const serialized = JSON.parse(bundleJson);
-  if (!record2(serialized))
-    throw new Error("evidence must be a Sigstore bundle");
-  if (!record2(serialized.dsseEnvelope))
-    throw new Error("missing DSSE envelope");
-  requireEncoding(serialized.dsseEnvelope.payload);
-  const signatures = serialized.dsseEnvelope.signatures;
-  if (!Array.isArray(signatures) || signatures.length !== 1)
-    throw new Error("exactly one DSSE signature required");
-  for (const signature of signatures) {
-    if (!record2(signature)) throw new Error("invalid DSSE signature");
-    requireEncoding(signature.sig);
-  }
-  const bundle = (0, import_bundle.bundleFromJSON)(serialized);
-  if (!(0, import_bundle.isBundleWithDsseEnvelope)(bundle))
-    throw new Error("expected a signed DSSE statement");
-  const envelope = bundle.content.dsseEnvelope;
-  if (envelope.payloadType !== PAYLOAD_TYPE || envelope.signatures.length !== 1 || envelope.payload.length === 0) {
-    throw new Error("unsupported DSSE payload or signature count");
-  }
-  const entity = (0, import_verify2.toSignedEntity)(bundle);
-  const policy = identityPolicy(trust);
-  if (trust.signer.kind === "key") {
-    if (entity.key.$case !== "public-key" || entity.key.hint !== trust.signer.keyHint)
-      throw new Error("unexpected signing key");
-  } else if (entity.key.$case !== "certificate") {
-    throw new Error("certificate identity required");
-  }
-  const signatureVerifier = new import_verify2.Verifier(trust.material, {
-    tlogThreshold: 0,
-    timestampThreshold: trust.signer.kind === "oidc" ? 1 : 0,
-    ctlogThreshold: 1
+  const { bundle, envelope } = phase("artifact-format", () => {
+    if (Buffer.byteLength(bundleJson) > MAX_ROW_BYTES)
+      throw new Error("evidence row exceeds size limit");
+    const serialized = JSON.parse(bundleJson);
+    if (!record2(serialized))
+      throw new Error("evidence must be a Sigstore bundle");
+    if (!record2(serialized.dsseEnvelope))
+      throw new Error("missing DSSE envelope");
+    requireEncoding(serialized.dsseEnvelope.payload);
+    const signatures = serialized.dsseEnvelope.signatures;
+    if (!Array.isArray(signatures) || signatures.length === 0)
+      throw new VerificationFailure(
+        "signature-missing",
+        "exactly one DSSE signature required"
+      );
+    if (signatures.length !== 1)
+      throw new Error("exactly one DSSE signature required");
+    for (const signature of signatures) {
+      if (!record2(signature)) throw new Error("invalid DSSE signature");
+      requireEncoding(signature.sig);
+    }
+    const parsed = (0, import_bundle.bundleFromJSON)(serialized);
+    if (!(0, import_bundle.isBundleWithDsseEnvelope)(parsed))
+      throw new Error("expected a signed DSSE statement");
+    const dsse = parsed.content.dsseEnvelope;
+    if (dsse.payloadType !== PAYLOAD_TYPE || dsse.signatures.length !== 1 || dsse.payload.length === 0) {
+      throw new Error("unsupported DSSE payload or signature count");
+    }
+    return { bundle: parsed, envelope: dsse };
   });
-  signatureVerifier.verify(entity, policy);
+  const entity = phase("artifact-format", () => (0, import_verify2.toSignedEntity)(bundle));
+  const policy = phase("trust-configuration", () => identityPolicy(trust));
+  phase("untrusted-signer", () => {
+    if (trust.signer.kind === "key") {
+      if (entity.key.$case !== "public-key" || entity.key.hint !== trust.signer.keyHint)
+        throw new Error("unexpected signing key");
+    } else if (entity.key.$case !== "certificate") {
+      throw new Error("certificate identity required");
+    }
+  });
+  phase("signature-invalid", () => {
+    const signatureVerifier = new import_verify2.Verifier(trust.material, {
+      tlogThreshold: 0,
+      timestampThreshold: trust.signer.kind === "oidc" ? 1 : 0,
+      ctlogThreshold: 1
+    });
+    signatureVerifier.verify(entity, policy);
+  });
   const payloadBytes = Buffer.from(envelope.payload);
-  const statement = requireStatement(payloadBytes);
-  const requireInclusion = claimsAnchoring(statement) || trust.signer.kind === "oidc" || trust.signer.requireInclusion || entity.tlogEntries.length > 0;
+  const statement = phase(
+    "statement-unsupported",
+    () => requireStatement(payloadBytes)
+  );
+  const requireInclusion = phase(
+    "transparency",
+    () => claimsAnchoring(statement) || trust.signer.kind === "oidc" || trust.signer.requireInclusion || entity.tlogEntries.length > 0
+  );
   if (requireInclusion) {
-    requireEntryProofs(entity);
+    phase("transparency", () => requireEntryProofs(entity));
   }
   return {
     payloadBytes,
@@ -61488,13 +61569,27 @@ var containerSchema = external_exports.object({
   rows: external_exports.array(external_exports.unknown()).min(1).max(256)
 }).strict();
 function verifyArtifactSet(bytes, trust) {
-  if (bytes.byteLength > MAX_ARTIFACT_BYTES)
-    throw new Error("signed artifact set exceeds size limit");
-  const input2 = JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes)
-  );
-  const container = containerSchema.parse(input2);
-  return container.rows.map((row) => verifyRow(JSON.stringify(row), trust));
+  const container = phase("artifact-format", () => {
+    if (bytes.byteLength > MAX_ARTIFACT_BYTES)
+      throw new Error("signed artifact set exceeds size limit");
+    const input2 = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+    );
+    return containerSchema.parse(input2);
+  });
+  return container.rows.map((row, index) => {
+    try {
+      return verifyRow(JSON.stringify(row), trust);
+    } catch (err) {
+      const failure3 = err instanceof VerificationFailure ? err : new VerificationFailure(
+        "artifact-format",
+        err instanceof Error ? err.message : String(err),
+        null,
+        { cause: err }
+      );
+      throw failure3.withRow(index);
+    }
+  });
 }
 
 // src/verification/read-artifacts.ts
@@ -61880,9 +61975,16 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
     let evaluate = decide;
     try {
       if (verificationRequired) {
-        trust ??= await prepareTrust?.();
-        if (!trust) throw new Error("trusted verification policy is required");
-        const bytes = readSignedArtifacts(bundlePath);
+        trust ??= await phaseAsync("trust-configuration", async () => {
+          const prepared = await prepareTrust?.();
+          if (!prepared)
+            throw new Error("trusted verification policy is required");
+          return prepared;
+        });
+        const bytes = phase(
+          "artifact-format",
+          () => readSignedArtifacts(bundlePath)
+        );
         const rows = verifyArtifactSet(bytes, trust);
         transparency = rows.every(
           (row) => row.transparency === "verified-inclusion"
@@ -61895,11 +61997,17 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
         bundle = JSON.parse((0, import_node_fs3.readFileSync)(bundlePath, "utf8"));
       }
     } catch (err) {
-      if (verificationRequired) setOutput("verification-status", "failed");
+      if (verificationRequired) {
+        setOutput("verification-status", "failed");
+        setOutput(
+          "verification-failure-class",
+          err instanceof VerificationFailure ? err.failureClass : "unclassified"
+        );
+      }
       await conclude(
         "block",
         [
-          verificationRequired ? "Evidence authentication or signed artifact format failed" : `unreadable or invalid-JSON Evidence Bundle at '${bundlePath}': ${errMessage(err)}`
+          verificationRequired ? `Evidence authentication or signed artifact format failed (${err instanceof VerificationFailure ? err.summary() : "unclassified"})` : `unreadable or invalid-JSON Evidence Bundle at '${bundlePath}': ${errMessage(err)}`
         ],
         null,
         failOnBlock

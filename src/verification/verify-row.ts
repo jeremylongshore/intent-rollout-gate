@@ -15,6 +15,8 @@ import {
   SKILL_REFINER_PASS_V1_URI,
 } from "@intentsolutions/core";
 
+import { phase, VerificationFailure } from "./failure";
+
 const PAYLOAD_TYPE = "application/vnd.in-toto+json";
 const PREDICATE_TYPE = GATE_RESULT_V1_URI;
 const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
@@ -54,7 +56,10 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
     (statement.predicateType !== PREDICATE_TYPE &&
       statement.predicateType !== SKILL_REFINER_PASS_V1_URI)
   ) {
-    throw new Error("unsupported evidence statement");
+    throw new VerificationFailure(
+      "statement-unsupported",
+      "unsupported evidence statement",
+    );
   }
   if (statement.predicateType === SKILL_REFINER_PASS_V1_URI) {
     const advisory = SkillRefinerPassV1Schema.safeParse(statement.predicate);
@@ -73,13 +78,18 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
           subject.digest.sha256 === digest,
       )
     )
-      throw new Error("refiner subject does not bind result snapshot");
+      throw new VerificationFailure(
+        "subject-binding",
+        "refiner subject does not bind result snapshot",
+      );
     return statement;
   }
-  const predicate = GateResultV1Schema.parse(statement.predicate);
+  const predicate = phase("predicate-invalid", () =>
+    GateResultV1Schema.parse(statement.predicate),
+  );
   const hash = predicate.input_hash;
   if (!/^sha256:[a-f0-9]{64}$/.test(hash))
-    throw new Error("invalid input digest");
+    throw new VerificationFailure("predicate-invalid", "invalid input digest");
   const matchingSubjects = Array.isArray(statement.subject)
     ? statement.subject.filter(
         (subject: unknown) =>
@@ -87,14 +97,20 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
       )
     : [];
   if (matchingSubjects.length !== 1)
-    throw new Error("ambiguous or missing gate subject");
+    throw new VerificationFailure(
+      "subject-binding",
+      "ambiguous or missing gate subject",
+    );
   const subject: unknown = matchingSubjects[0];
   if (
     !record(subject) ||
     !record(subject.digest) ||
     subject.digest.sha256 !== hash.slice(7)
   ) {
-    throw new Error("subject identity or digest mismatch");
+    throw new VerificationFailure(
+      "subject-binding",
+      "subject identity or digest mismatch",
+    );
   }
   return statement;
 }
@@ -201,61 +217,78 @@ export function verifyRow(
   bundleJson: string,
   trust: RowTrustPolicy,
 ): VerifiedRow {
-  if (Buffer.byteLength(bundleJson) > MAX_ROW_BYTES)
-    throw new Error("evidence row exceeds size limit");
-  const serialized: unknown = JSON.parse(bundleJson);
-  if (!record(serialized))
-    throw new Error("evidence must be a Sigstore bundle");
-  if (!record(serialized.dsseEnvelope))
-    throw new Error("missing DSSE envelope");
-  requireEncoding(serialized.dsseEnvelope.payload);
-  const signatures = serialized.dsseEnvelope.signatures;
-  if (!Array.isArray(signatures) || signatures.length !== 1)
-    throw new Error("exactly one DSSE signature required");
-  for (const signature of signatures) {
-    if (!record(signature)) throw new Error("invalid DSSE signature");
-    requireEncoding(signature.sig);
-  }
-  const bundle = bundleFromJSON(serialized);
-  if (!isBundleWithDsseEnvelope(bundle))
-    throw new Error("expected a signed DSSE statement");
-  const envelope = bundle.content.dsseEnvelope;
-  if (
-    envelope.payloadType !== PAYLOAD_TYPE ||
-    envelope.signatures.length !== 1 ||
-    envelope.payload.length === 0
-  ) {
-    throw new Error("unsupported DSSE payload or signature count");
-  }
-  const entity = toSignedEntity(bundle);
-  const policy = identityPolicy(trust);
-  if (trust.signer.kind === "key") {
+  const { bundle, envelope } = phase("artifact-format", () => {
+    if (Buffer.byteLength(bundleJson) > MAX_ROW_BYTES)
+      throw new Error("evidence row exceeds size limit");
+    const serialized: unknown = JSON.parse(bundleJson);
+    if (!record(serialized))
+      throw new Error("evidence must be a Sigstore bundle");
+    if (!record(serialized.dsseEnvelope))
+      throw new Error("missing DSSE envelope");
+    requireEncoding(serialized.dsseEnvelope.payload);
+    const signatures = serialized.dsseEnvelope.signatures;
+    if (!Array.isArray(signatures) || signatures.length === 0)
+      throw new VerificationFailure(
+        "signature-missing",
+        "exactly one DSSE signature required",
+      );
+    if (signatures.length !== 1)
+      throw new Error("exactly one DSSE signature required");
+    for (const signature of signatures) {
+      if (!record(signature)) throw new Error("invalid DSSE signature");
+      requireEncoding(signature.sig);
+    }
+    const parsed = bundleFromJSON(serialized);
+    if (!isBundleWithDsseEnvelope(parsed))
+      throw new Error("expected a signed DSSE statement");
+    const dsse = parsed.content.dsseEnvelope;
     if (
-      entity.key.$case !== "public-key" ||
-      entity.key.hint !== trust.signer.keyHint
-    )
-      throw new Error("unexpected signing key");
-  } else if (entity.key.$case !== "certificate") {
-    throw new Error("certificate identity required");
-  }
+      dsse.payloadType !== PAYLOAD_TYPE ||
+      dsse.signatures.length !== 1 ||
+      dsse.payload.length === 0
+    ) {
+      throw new Error("unsupported DSSE payload or signature count");
+    }
+    return { bundle: parsed, envelope: dsse };
+  });
+  const entity = phase("artifact-format", () => toSignedEntity(bundle));
+  const policy = phase("trust-configuration", () => identityPolicy(trust));
+  phase("untrusted-signer", () => {
+    if (trust.signer.kind === "key") {
+      if (
+        entity.key.$case !== "public-key" ||
+        entity.key.hint !== trust.signer.keyHint
+      )
+        throw new Error("unexpected signing key");
+    } else if (entity.key.$case !== "certificate") {
+      throw new Error("certificate identity required");
+    }
+  });
   // Authenticate before using signed metadata. Any log entry is subsequently
   // required to carry an authenticated proof; this first check is not
   // a claim that all entries have been accepted.
-  const signatureVerifier = new Verifier(trust.material, {
-    tlogThreshold: 0,
-    timestampThreshold: trust.signer.kind === "oidc" ? 1 : 0,
-    ctlogThreshold: 1,
+  phase("signature-invalid", () => {
+    const signatureVerifier = new Verifier(trust.material, {
+      tlogThreshold: 0,
+      timestampThreshold: trust.signer.kind === "oidc" ? 1 : 0,
+      ctlogThreshold: 1,
+    });
+    signatureVerifier.verify(entity, policy);
   });
-  signatureVerifier.verify(entity, policy);
   const payloadBytes = Buffer.from(envelope.payload);
-  const statement = requireStatement(payloadBytes);
-  const requireInclusion =
-    claimsAnchoring(statement) ||
-    trust.signer.kind === "oidc" ||
-    trust.signer.requireInclusion ||
-    entity.tlogEntries.length > 0;
+  const statement = phase("statement-unsupported", () =>
+    requireStatement(payloadBytes),
+  );
+  const requireInclusion = phase(
+    "transparency",
+    () =>
+      claimsAnchoring(statement) ||
+      trust.signer.kind === "oidc" ||
+      trust.signer.requireInclusion ||
+      entity.tlogEntries.length > 0,
+  );
   if (requireInclusion) {
-    requireEntryProofs(entity);
+    phase("transparency", () => requireEntryProofs(entity));
   }
   return {
     payloadBytes,
