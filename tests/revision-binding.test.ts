@@ -1,6 +1,6 @@
 // Revision binding (intent-rollout-gate#126): with expected-commit-sha set,
 // validly signed evidence for another revision must not allow this release.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -141,5 +141,18 @@ describe("revision binding on authenticated evidence", () => {
     await runVerified(trust);
     expect(outputs.get("decision")).toBe("allow");
     expect(decideAuthenticated).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("action metadata", () => {
+  const metadata = readFileSync(join(__dirname, "..", "action.yml"), "utf8");
+
+  it("declares the expected-commit-sha input", () => {
+    expect(metadata).toMatch(/^  expected-commit-sha:$/m);
+  });
+
+  it("contains no workflow expression syntax, which the runner evaluates and rejects", () => {
+    // A literal "${{ github.sha }}" in a description made the Action fail to load.
+    expect(metadata).not.toContain("${{");
   });
 });

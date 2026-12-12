@@ -50,7 +50,7 @@ inputs:
   expected-commit-sha:
     description: >-
       Optional full 40-character commit SHA of the release being decided,
-      normally `${{ github.sha }}`, supplied from protected workflow
+      normally the workflow's github.sha context value, supplied from protected workflow
       configuration. When set, every gate-result/v1 row must carry exactly this
       commit_sha; a row for another or an abbreviated revision blocks. Empty
       (the default) keeps the previous behaviour, which does not bind evidence
