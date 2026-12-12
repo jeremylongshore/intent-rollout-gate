@@ -244,6 +244,7 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | `verification-policy-json` | yes | — | Trusted incoming key or exact OIDC identity configuration, at most 64 KiB; missing/invalid trust blocks. |
 | `report-path` | no | `''` | Optional exact J-Rig `unified-report/v1` or `suite-report/v1` JSON projection. When set, one passing `audit-harness:ci:report-lineage` row must match its bytes, subject digest, Grader identity, Run counts, sample-balance metadata, and schema. |
 | `audit-manifest-path` | no | `''` | Required with `suite-report/v1` when `report-path` is set; binds the exact J-Rig audit-manifest bytes used by `report-lineage`. Invalid without `report-path` or with `unified-report/v1`. |
+| `expected-commit-sha` | no | `''` | Full 40-character commit SHA of the release being decided, normally `${{ github.sha }}` from protected workflow configuration. When set, every gate-result/v1 row must carry exactly this `commit_sha`; a row for another or an abbreviated revision blocks. Empty keeps the previous behaviour, which does not bind evidence to a revision. |
 | `policy-path` | one of | `''` | Path to the rollout policy JSON document. Exactly one of `policy-path` / `policy-json` is required. |
 | `policy-json` | one of | `''` | Inline rollout policy JSON string. Exactly one of `policy-path` / `policy-json` is required. |
 | `fail-on-block` | no | `'true'` | `'true'`: a block decision fails the job. `'false'`: report-only. Anything other than an explicit `'false'` fails on block (fail closed). |

@@ -153,6 +153,60 @@ function bundleRows(bundle: unknown): unknown[] | null {
 }
 
 /**
+ * Bind every gate-result/v1 row to the revision being released.
+ *
+ * Signature verification proves who produced a row and that its subject
+ * matches its own predicate, but not that the row describes THIS release: a
+ * valid, passing row from another revision would otherwise be accepted. When
+ * `expected-commit-sha` is supplied (typically `${{ github.sha }}` from
+ * protected workflow configuration), every gate-result/v1 row must carry
+ * exactly that full 40-character commit SHA. Abbreviated row SHAs are refused
+ * because they are ambiguous. Empty input keeps the unchanged decision path.
+ *
+ * Like report binding, this is invocation-context wiring, not rollout algebra:
+ * the expected revision is a property of the run, so it does not belong in the
+ * reusable policy delegated to `@intentsolutions/rollout-gate`.
+ */
+export function validateRevisionBinding(
+  bundle: unknown,
+  expectedCommitSha: string,
+): string[] {
+  if (expectedCommitSha === "") return [];
+  const expected = expectedCommitSha.toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(expected)) {
+    return ["expected-commit-sha must be a full 40-character hex commit SHA"];
+  }
+  const rows = bundleRows(bundle) ?? [];
+  const reasons: string[] = [];
+  rows.forEach((row, index) => {
+    if (
+      row === null ||
+      typeof row !== "object" ||
+      (row as { predicateType?: unknown }).predicateType !== GATE_RESULT_V1_URI
+    ) {
+      return;
+    }
+    const predicate = (row as { predicate?: unknown }).predicate;
+    const gateId =
+      predicate !== null && typeof predicate === "object"
+        ? String((predicate as { gate_id?: unknown }).gate_id)
+        : "<unknown>";
+    const commit =
+      predicate !== null && typeof predicate === "object"
+        ? (predicate as { commit_sha?: unknown }).commit_sha
+        : undefined;
+    if (commit !== expected) {
+      reasons.push(
+        `gate '${gateId}' at index ${index} was evaluated at commit ` +
+          `${typeof commit === "string" ? commit : "<missing>"}, not the ` +
+          `expected release commit ${expected}`,
+      );
+    }
+  });
+  return reasons;
+}
+
+/**
  * Bind an optional generic report file to its audit-harness Evidence Bundle row.
  *
  * This is provenance wiring, not rollout algebra: the actual allow/block
@@ -683,6 +737,15 @@ async function execute(
           `@intentsolutions/core GateResultV1Schema validation (advisory only; ` +
           `decision is unaffected)`,
       );
+    }
+
+    const revisionBindingReasons = validateRevisionBinding(
+      bundle,
+      core.getInput("expected-commit-sha").trim(),
+    );
+    if (revisionBindingReasons.length > 0) {
+      await conclude("block", revisionBindingReasons, null, failOnBlock);
+      return;
     }
 
     const reportBindingReasons = validateReportBinding(
