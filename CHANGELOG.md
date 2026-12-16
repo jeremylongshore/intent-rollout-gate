@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
+### Changed
+
+- The bundled contracts kernel `@intentsolutions/core` moves from 0.11.1 to 0.12.1. The gate-result, skill-refiner-pass and evidence-statement validators the Action calls are byte-identical in both versions. The bundle gains the kernel's new trajectory-assertion schemas, which the Action does not call. No input, output or decision changes.
+
 ## [1.1.0] - prepared 2026-12-05
 
 At the 2026-12-06 release check, 1.1.0 was prepared on main and the latest
