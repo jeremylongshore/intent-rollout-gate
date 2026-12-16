@@ -131,7 +131,7 @@ jobs:
 
       - name: Supply an unsigned bundle to the released verifier in report-only mode
         id: unsigned
-        uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8 # signed Action with scoped receipt policy
+        uses: jeremylongshore/intent-rollout-gate@40b94284ec2014ce136c262c12b45104001b27a9 # signed Action with scoped receipt policy
         continue-on-error: true
         with:
           bundle-path: tests/fixtures/evidence/allow-bundle.json
