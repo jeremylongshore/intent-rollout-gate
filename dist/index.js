@@ -26933,9 +26933,9 @@ var require_dist4 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/stream.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/stream.js
 var require_stream = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/stream.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/stream.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ByteStream = void 0;
@@ -27039,9 +27039,9 @@ var require_stream = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/error.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/error.js
 var require_error4 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/error.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/error.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ASN1TypeError = exports2.ASN1ParseError = void 0;
@@ -27054,9 +27054,9 @@ var require_error4 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/length.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/length.js
 var require_length = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/length.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/length.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.decodeLength = decodeLength;
@@ -27102,9 +27102,9 @@ var require_length = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/parse.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/parse.js
 var require_parse2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/parse.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/parse.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.parseInteger = parseInteger;
@@ -27202,9 +27202,9 @@ var require_parse2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/tag.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/tag.js
 var require_tag = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/tag.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/tag.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ASN1Tag = void 0;
@@ -27278,9 +27278,9 @@ var require_tag = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/obj.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/obj.js
 var require_obj = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/obj.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/obj.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ASN1Obj = void 0;
@@ -27412,9 +27412,9 @@ var require_obj = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/index.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/index.js
 var require_asn1 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/asn1/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/asn1/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ASN1Obj = void 0;
@@ -27425,9 +27425,89 @@ var require_asn1 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/crypto.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/ed25519.js
+var require_ed25519 = __commonJS({
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/ed25519.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.ED25519_D = void 0;
+    exports2.isEd25519Key = isEd25519Key;
+    exports2.assertValidEd25519Key = assertValidEd25519Key;
+    exports2.isValidEd25519Key = isValidEd25519Key;
+    exports2.isValidEd25519Signature = isValidEd25519Signature;
+    exports2.isValidEd25519Point = isValidEd25519Point;
+    var ED25519_P = (BigInt(1) << BigInt(255)) - BigInt(19);
+    exports2.ED25519_D = mod(-BigInt(121665) * modPow(BigInt(121666), ED25519_P - BigInt(2), ED25519_P), ED25519_P);
+    var ED25519_ORDER_8_Y = BigInt("0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7");
+    var ED25519_SMALL_ORDER_Y = /* @__PURE__ */ new Set([
+      BigInt(0),
+      BigInt(1),
+      ED25519_P - BigInt(1),
+      ED25519_ORDER_8_Y,
+      ED25519_P - ED25519_ORDER_8_Y
+    ]);
+    function isEd25519Key(key) {
+      return key.asymmetricKeyType === "ed25519";
+    }
+    function assertValidEd25519Key(key) {
+      if (!isValidEd25519Key(key)) {
+        throw new Error("invalid Ed25519 public key: small-order, non-canonical or off-curve point");
+      }
+    }
+    function isValidEd25519Key(key) {
+      const spki = key.export({ format: "der", type: "spki" });
+      if (spki.length !== 44) {
+        return false;
+      }
+      return isValidEd25519Point(spki.subarray(12));
+    }
+    function isValidEd25519Signature(signature) {
+      return signature.length === 64 && isValidEd25519Point(signature.subarray(0, 32));
+    }
+    function isValidEd25519Point(encoded) {
+      if (encoded.length !== 32) {
+        return false;
+      }
+      let y = BigInt(0);
+      for (let i = 31; i >= 0; i--) {
+        const byte = i === 31 ? encoded[i] & 127 : encoded[i];
+        y = y << BigInt(8) | BigInt(byte);
+      }
+      if (y >= ED25519_P) {
+        return false;
+      }
+      if (ED25519_SMALL_ORDER_Y.has(y)) {
+        return false;
+      }
+      const y2 = mod(y * y, ED25519_P);
+      const u = mod(y2 - BigInt(1), ED25519_P);
+      const v = mod(exports2.ED25519_D * y2 + BigInt(1), ED25519_P);
+      const x2 = mod(u * modPow(v, ED25519_P - BigInt(2), ED25519_P), ED25519_P);
+      return modPow(x2, (ED25519_P - BigInt(1)) / BigInt(2), ED25519_P) === BigInt(1);
+    }
+    function mod(a, m) {
+      const r = a % m;
+      return r >= BigInt(0) ? r : r + m;
+    }
+    function modPow(base, exp, m) {
+      let result = BigInt(1);
+      let b = mod(base, m);
+      let e = exp;
+      while (e > BigInt(0)) {
+        if (e & BigInt(1)) {
+          result = result * b % m;
+        }
+        b = b * b % m;
+        e >>= BigInt(1);
+      }
+      return result;
+    }
+  }
+});
+
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/crypto.js
 var require_crypto = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/crypto.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/crypto.js"(exports2) {
     "use strict";
     var __importDefault = exports2 && exports2.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -27438,31 +27518,52 @@ var require_crypto = __commonJS({
     exports2.verify = verify;
     exports2.bufferEqual = bufferEqual;
     var crypto_1 = __importDefault(require("crypto"));
+    var ed25519_1 = require_ed25519();
     function createPublicKey2(key, type = "spki") {
+      let keyObject;
       if (typeof key === "string") {
         if (key.startsWith("-----")) {
-          return crypto_1.default.createPublicKey(key);
+          keyObject = crypto_1.default.createPublicKey(key);
         } else {
-          return crypto_1.default.createPublicKey({
+          keyObject = crypto_1.default.createPublicKey({
             key: Buffer.from(key, "base64"),
             format: "der",
             type
           });
         }
       } else {
-        return crypto_1.default.createPublicKey({ key, format: "der", type });
+        keyObject = crypto_1.default.createPublicKey({ key, format: "der", type });
       }
+      if ((0, ed25519_1.isEd25519Key)(keyObject)) {
+        (0, ed25519_1.assertValidEd25519Key)(keyObject);
+      }
+      return keyObject;
     }
     function digest(algorithm, ...data) {
       const hash2 = crypto_1.default.createHash(algorithm);
       for (const d of data) {
-        hash2.update(d);
+        if (typeof d === "string" || ArrayBuffer.isView(d)) {
+          hash2.update(d);
+        } else {
+          hash2.update(new Uint8Array(d));
+        }
       }
       return hash2.digest();
     }
     function verify(data, key, signature, algorithm) {
       try {
-        return crypto_1.default.verify(algorithm, data, key, signature);
+        const keyObject = key instanceof crypto_1.default.KeyObject ? key : crypto_1.default.createPublicKey(key);
+        if ((0, ed25519_1.isEd25519Key)(keyObject) && (!(0, ed25519_1.isValidEd25519Key)(keyObject) || !(0, ed25519_1.isValidEd25519Signature)(signature))) {
+          return false;
+        }
+        let verificationAlgorithm = algorithm;
+        if (verificationAlgorithm === void 0) {
+          const keyType = keyObject.asymmetricKeyType;
+          if (keyType === "ec" || keyType === "rsa") {
+            verificationAlgorithm = "sha256";
+          }
+        }
+        return crypto_1.default.verify(verificationAlgorithm, data, keyObject, signature);
       } catch (e) {
         return false;
       }
@@ -27477,9 +27578,9 @@ var require_crypto = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/dsse.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/dsse.js
 var require_dsse = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/dsse.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/dsse.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.preAuthEncoding = preAuthEncoding;
@@ -27496,9 +27597,9 @@ var require_dsse = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/encoding.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/encoding.js
 var require_encoding2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/encoding.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/encoding.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.base64Encode = base64Encode;
@@ -27514,9 +27615,9 @@ var require_encoding2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/json.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/json.js
 var require_json = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/json.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/json.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.canonicalize = canonicalize;
@@ -27554,9 +27655,9 @@ var require_json = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/pem.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/pem.js
 var require_pem = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/pem.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/pem.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.toDER = toDER;
@@ -27581,9 +27682,9 @@ var require_pem = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/oid.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/oid.js
 var require_oid2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/oid.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/oid.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.SHA2_HASH_ALGOS = exports2.RSA_SIGNATURE_ALGOS = exports2.ECDSA_SIGNATURE_ALGOS = void 0;
@@ -27607,9 +27708,9 @@ var require_oid2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/error.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/error.js
 var require_error5 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/error.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/error.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.RFC3161TimestampVerificationError = void 0;
@@ -27619,9 +27720,9 @@ var require_error5 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/tstinfo.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/tstinfo.js
 var require_tstinfo = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/tstinfo.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/tstinfo.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -27701,9 +27802,9 @@ var require_tstinfo = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/timestamp.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/timestamp.js
 var require_timestamp3 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/timestamp.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/timestamp.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -27891,9 +27992,9 @@ var require_timestamp3 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/index.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/index.js
 var require_rfc3161 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/rfc3161/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/rfc3161/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.RFC3161Timestamp = void 0;
@@ -27904,9 +28005,9 @@ var require_rfc3161 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/sct.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/sct.js
 var require_sct = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/sct.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/sct.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -28045,9 +28146,9 @@ var require_sct = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/ext.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/ext.js
 var require_ext = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/ext.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/ext.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.X509SCTExtension = exports2.X509SubjectKeyIDExtension = exports2.X509AuthorityKeyIDExtension = exports2.X509SubjectAlternativeNameExtension = exports2.X509KeyUsageExtension = exports2.X509BasicConstraintsExtension = exports2.X509Extension = void 0;
@@ -28178,9 +28279,9 @@ var require_ext = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/cert.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/cert.js
 var require_cert = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/cert.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/cert.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -28396,9 +28497,9 @@ var require_cert = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/index.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/index.js
 var require_x509 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/x509/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/x509/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.X509SCTExtension = exports2.X509Certificate = exports2.EXTENSION_OID_SCT = void 0;
@@ -28416,9 +28517,9 @@ var require_x509 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/index.js
+// node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/index.js
 var require_dist5 = __commonJS({
-  "node_modules/.pnpm/@sigstore+core@4.0.1/node_modules/@sigstore/core/dist/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+core@4.0.2/node_modules/@sigstore/core/dist/index.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -28489,9 +28590,9 @@ var require_dist5 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/bundle/dsse.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/bundle/dsse.js
 var require_dsse2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/bundle/dsse.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/bundle/dsse.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.DSSESignatureContent = void 0;
@@ -28528,9 +28629,9 @@ var require_dsse2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/bundle/message.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/bundle/message.js
 var require_message = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/bundle/message.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/bundle/message.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.MessageSignatureContent = void 0;
@@ -28568,6 +28669,12 @@ var require_message = __commonJS({
         return this.compareDigest(digest);
       }
       verifySignature(key) {
+        if (key.asymmetricKeyType === "ed25519") {
+          if (!this.artifact) {
+            return false;
+          }
+          return core_1.crypto.verify(this.artifact, key, this.signature);
+        }
         return core_1.crypto.verify(this.artifact, key, this.signature, this.hashAlgorithm);
       }
     };
@@ -28575,9 +28682,9 @@ var require_message = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/bundle/index.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/bundle/index.js
 var require_bundle = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/bundle/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/bundle/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.toSignedEntity = toSignedEntity2;
@@ -28639,9 +28746,9 @@ var require_bundle = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/error.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/error.js
 var require_error6 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/error.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/error.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.PolicyError = exports2.VerificationError = void 0;
@@ -28665,9 +28772,9 @@ var require_error6 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/trust/filter.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/trust/filter.js
 var require_filter = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/trust/filter.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/trust/filter.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.filterCertAuthorities = filterCertAuthorities;
@@ -28688,9 +28795,9 @@ var require_filter = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/trust/index.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/trust/index.js
 var require_trust = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/trust/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/trust/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.filterTLogAuthorities = exports2.filterCertAuthorities = void 0;
@@ -28761,9 +28868,9 @@ var require_trust = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/key/certificate.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/key/certificate.js
 var require_certificate = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/key/certificate.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/key/certificate.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CertificateChainVerifier = void 0;
@@ -28938,9 +29045,9 @@ var require_certificate = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/key/sct.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/key/sct.js
 var require_sct2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/key/sct.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/key/sct.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifySCTs = verifySCTs;
@@ -28988,9 +29095,9 @@ var require_sct2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/key/index.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/key/index.js
 var require_key3 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/key/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/key/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifyPublicKey = verifyPublicKey;
@@ -29051,9 +29158,9 @@ var require_key3 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/policy.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/policy.js
 var require_policy = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/policy.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/policy.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifySubjectAlternativeName = verifySubjectAlternativeName;
@@ -29100,9 +29207,9 @@ var require_policy = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/timestamp/tsa.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/timestamp/tsa.js
 var require_tsa = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/timestamp/tsa.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/timestamp/tsa.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifyRFC3161Timestamp = verifyRFC3161Timestamp;
@@ -29156,9 +29263,9 @@ var require_tsa = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/timestamp/index.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/timestamp/index.js
 var require_timestamp4 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/timestamp/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/timestamp/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getTSATimestamp = getTSATimestamp;
@@ -29460,9 +29567,9 @@ var require_v2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/dsse.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/dsse.js
 var require_dsse4 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/dsse.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/dsse.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.DSSE_API_VERSION_V1 = void 0;
@@ -29544,9 +29651,9 @@ var require_dsse4 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/hashedrekord.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/hashedrekord.js
 var require_hashedrekord2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/hashedrekord.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/hashedrekord.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.HASHEDREKORD_API_VERSION_V1 = void 0;
@@ -29618,9 +29725,9 @@ var require_hashedrekord2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/intoto.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/intoto.js
 var require_intoto = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/intoto.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/intoto.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifyIntotoTLogBody = verifyIntotoTLogBody;
@@ -29664,9 +29771,9 @@ var require_intoto = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/checkpoint.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/checkpoint.js
 var require_checkpoint = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/checkpoint.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/checkpoint.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.LogCheckpoint = void 0;
@@ -29781,9 +29888,9 @@ var require_checkpoint = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/merkle.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/merkle.js
 var require_merkle = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/merkle.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/merkle.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifyMerkleInclusion = verifyMerkleInclusion;
@@ -29865,9 +29972,9 @@ var require_merkle = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/set.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/set.js
 var require_set = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/set.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/set.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifyTLogSET = verifyTLogSET;
@@ -29904,9 +30011,9 @@ var require_set = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/index.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/index.js
 var require_tlog = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/tlog/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/tlog/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.verifyTLogBody = verifyTLogBody;
@@ -29990,9 +30097,9 @@ var require_tlog = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/verifier.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/verifier.js
 var require_verifier2 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/verifier.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/verifier.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.Verifier = void 0;
@@ -30139,9 +30246,9 @@ var require_verifier2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/index.js
+// node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/index.js
 var require_dist6 = __commonJS({
-  "node_modules/.pnpm/@sigstore+verify@4.1.3/node_modules/@sigstore/verify/dist/index.js"(exports2) {
+  "node_modules/.pnpm/@sigstore+verify@4.1.4/node_modules/@sigstore/verify/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.Verifier = exports2.toTrustMaterial = exports2.VerificationError = exports2.PolicyError = exports2.toSignedEntity = void 0;
