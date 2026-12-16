@@ -137,13 +137,13 @@ jobs:
           PRED_HOST="${PREDICATE_URI_HOST:-evals.intentsolutions.io}"
           echo "iah-E06 pre-flight: verifying DNSSEC + CAA for '$PRED_HOST' before production signing"
           # Fetch the published pre-flight scripts hermetically (no repo dep
-          # change, no lockfile install in this job). 1.1.8 is the first release
-          # that ships these scripts.
+          # change, no lockfile install in this job). The scripts first shipped
+          # in 1.1.8; the pin tracks the harness version this repo verifies with.
           preflight_dir="$(mktemp -d)"
-          npm i @intentsolutions/audit-harness@1.1.8 --no-save --ignore-scripts --prefix "$preflight_dir" >/dev/null 2>&1
+          npm i @intentsolutions/audit-harness@3.1.0 --no-save --ignore-scripts --prefix "$preflight_dir" >/dev/null 2>&1
           scripts_dir="$preflight_dir/node_modules/@intentsolutions/audit-harness/scripts"
-          test -f "$scripts_dir/dnssec-check.sh" || { echo "::error::iah-E06 dnssec-check.sh missing from audit-harness@1.1.8 — refusing to sign to production"; exit 1; }
-          test -f "$scripts_dir/caa-check.sh"    || { echo "::error::iah-E06 caa-check.sh missing from audit-harness@1.1.8 — refusing to sign to production"; exit 1; }
+          test -f "$scripts_dir/dnssec-check.sh" || { echo "::error::iah-E06 dnssec-check.sh missing from audit-harness@3.1.0 — refusing to sign to production"; exit 1; }
+          test -f "$scripts_dir/caa-check.sh"    || { echo "::error::iah-E06 caa-check.sh missing from audit-harness@3.1.0 — refusing to sign to production"; exit 1; }
           # Either non-zero exit aborts under set -e → job fails → no signing.
           bash "$scripts_dir/dnssec-check.sh" "$PRED_HOST"
           bash "$scripts_dir/caa-check.sh" "$PRED_HOST"

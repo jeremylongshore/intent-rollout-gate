@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - an Ed25519 public key or signature with a small-order, non-canonical or off-curve point.
 
   ECDSA and RSA verification names SHA-256 explicitly where it previously relied on the platform default. No input or output changes.
+- The development and release tooling moves from `@intentsolutions/audit-harness` 2.0.0 to 3.1.0, and the release workflow's DNSSEC and CAA pre-flight fetches its two scripts from 3.1.0 where it fetched them from 1.1.8. Both scripts are byte-identical in the two versions. 3.1.0 fixes `escape-scan` passing a diff larger than a pipe buffer without reporting its findings. The Action bundle is unchanged.
 
 ## [1.1.0] - prepared 2026-12-05
 
