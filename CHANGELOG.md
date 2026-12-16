@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The bundled contracts kernel `@intentsolutions/core` moves from 0.11.1 to 0.12.1. The gate-result, skill-refiner-pass and evidence-statement validators the Action calls are byte-identical in both versions. The bundle gains the kernel's new trajectory-assertion schemas, which the Action does not call. No input, output or decision changes.
+- The bundled Sigstore verifier moves from `@sigstore/verify` 4.1.3 to 4.1.4, and its `@sigstore/core` dependency from 4.0.1 to 4.0.2. Ed25519 public keys and signatures with small-order, non-canonical or off-curve points are now refused. ECDSA and RSA verification names SHA-256 explicitly where it previously relied on the platform default. No input, output or decision changes for ECDSA-signed evidence.
 
 ## [1.1.0] - prepared 2026-12-05
 
