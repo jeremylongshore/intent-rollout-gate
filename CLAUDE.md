@@ -80,15 +80,21 @@ Per the global Intent Solutions Testing SOP, this repo installs [`@intentsolutio
 
 The required CI checks are the only merge gate. Never block a merge waiting for an AI review.
 
-- **MiniMax** (`.github/workflows/minimax-review.yml`) is **switched off** by the owner
-  (repo variable `ENABLE_MINIMAX_REVIEW=false`, 2026-12-09). The workflow stays in place.
-  Setting the variable back to `true` re-enables it. When it is on, it posts two sticky
-  advisory comments (**MiniMax Review** and **MiniMax Adversarial Review**). It builds its
-  prompt from the **base branch's** `.greptile/rules.md` + `.greptile/config.json`, so
-  review focus is edited there, never in the workflow.
-- **Greptile**: the `.greptile/` config doubles as MiniMax's rule source. The Greptile
-  App itself is not observed reviewing; read its review if one appears.
+- **MiniMax code review is retired** (owner decision, 2026-12-10). Its workflow
+  (`.github/workflows/minimax-review.yml`) was deleted from this repo, and no MiniMax
+  comments or checks appear on pull requests. The leftover repo variable
+  `ENABLE_MINIMAX_REVIEW=false` does nothing. Do not add a MiniMax review lane back
+  without a new owner decision.
+- **Greptile**: the `.greptile/` config (`config.json`, `rules.md`, `files.json`) is kept so
+  the App works if it is installed. It is not observed reviewing; read its review if one
+  appears.
 - **Gemini Code Assist** is sunset. `.gemini/` configs are kept but inert.
+
+Branch protection on `main` requires these checks: `Typecheck + tests + dist-sync`,
+`Smoke — run the action against fixtures`, `Lint action.yml`, `actionlint`,
+`markdownlint-cli2`, `lychee`, `typos`. Maintainers merge with the `safe-merge` guard
+(`safe-merge jeremylongshore/intent-rollout-gate <PR> --squash`), which refuses unless every
+required check passed on the exact head commit. Do not merge with `gh pr merge`.
 
 ## Beads workflow
 
@@ -99,16 +105,17 @@ longer opens its former `IRG` member database; its `issues.jsonl`, backups, and
 Git history remain recovery artifacts. Verify with `bd where` and `bd info`,
 use `bd-sync` for bead↔GitHub↔Plane changes, and do not run `bd init` here.
 
-Workflow once initialized:
+Workflow:
 
 ```bash
-bd update <id> --status in_progress    # claim work
+bd update <id> --claim                 # claim work
 # … do the work …
-bd close <id> --reason "evidence"      # close with substantive evidence (commit SHA, test output, decision-doc link)
-bd sync                                # push to remote
+bd-sync close <id> -r "evidence"       # close with substantive evidence (commit SHA, test output, decision-doc link)
 ```
 
-> The auto-injected "Beads Issue Tracker / Session Completion" block below is generic boilerplate. For IEP, state changes mirror via `bd-sync close`/`bd-sync note` (three-layer bead↔GH↔Plane), NOT raw `bd close` or `bd dolt push`. See the umbrella `~/000-projects/intent-eval-platform/CLAUDE.md` § "Three-layer mirror".
+`bd sync` is the retired pre-Dolt command; do not use it.
+
+> The auto-injected "Beads Issue Tracker / Session Completion" block below is generic boilerplate. For IEP, state changes mirror via `bd-sync close`/`bd-sync note` (three-layer bead↔GH↔Plane), NOT raw `bd close` or `bd dolt push`. See the umbrella `~/000-projects/intent-eval-platform/CLAUDE.md` § "Task tracking".
 
 ## Conventions
 
