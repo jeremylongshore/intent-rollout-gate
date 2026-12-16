@@ -18,6 +18,14 @@ name: Dogfood (iar-E10)
 # $GITHUB_STEP_SUMMARY, and the `summary` / `reasons` / `decision` /
 # `signed-decision-row-path` outputs are populated.
 #
+# Every run binds the decision to the release it decides (issue #126): the
+# expected revision is the workflow's own `github.sha`, and the expected artifact
+# digest is computed by a workflow step from the committed dist/index.js, never
+# read from the evidence. Both `require-*-binding` switches are on, so losing
+# either value blocks. Three negative controls on the SAME signed all-pass bundle
+# prove the binding refuses: another revision, another artifact, and a missing
+# expected revision.
+#
 # Production-Rekor decision-row SIGNING is deliberately NOT exercised here: that
 # is dispatch-only / dry-run-default and iah-E06 DNSSEC/CAA-gated in release.yml.
 # This dogfood never writes to a transparency log.
@@ -85,6 +93,21 @@ jobs:
           node scripts/sign-local-evidence.mjs --out-dir .dogfood/signed \
             .dogfood/ship.bundle.json .dogfood/no-ship.bundle.json
 
+      # Trusted workflow context, independent of the evidence generator: the
+      # digest of the committed bundle (verified in sync with src/ above) that
+      # both dogfood gates must have evaluated.
+      - name: Compute the expected artifact digest from the committed Action bundle
+        id: expected
+        run: |
+          set -euo pipefail
+          digest="sha256:$(sha256sum dist/index.js | cut -d' ' -f1)"
+          other="sha256:$(sha256sum package.json | cut -d' ' -f1)"
+          gates='["intent-rollout-gate:ci:dist-bundle-reproducible","intent-rollout-gate:ci:typecheck-and-tests"]'
+          {
+            echo "digests=$(jq -cn --argjson gates "$gates" --arg d "$digest" '[$gates[] | {(.): $d}] | add')"
+            echo "other-digests=$(jq -cn --argjson gates "$gates" --arg d "$other" '[$gates[] | {(.): $d}] | add')"
+          } >> "$GITHUB_OUTPUT"
+
       # ---- SHIP: all-pass real bundle → allow, job succeeds ----
       - name: SHIP — run the published Action against the all-pass real bundle
         id: ship
@@ -93,6 +116,10 @@ jobs:
           bundle-path: .dogfood/signed/ship.bundle.signed.json
           verification-policy-json: ${{ steps.sign-evidence.outputs.verification-policy }}
           policy-path: tests/fixtures/dogfood-policy.json
+          expected-commit-sha: ${{ github.sha }}
+          require-revision-binding: "true"
+          expected-artifact-digests: ${{ steps.expected.outputs.digests }}
+          require-artifact-binding: "true"
 
       # ---- NO-SHIP (observe): same real subject, one fail row, fail-on-block=false ----
       - name: NO-SHIP (observe) — block without failing the job (fail-on-block=false)
@@ -102,6 +129,47 @@ jobs:
           bundle-path: .dogfood/signed/no-ship.bundle.signed.json
           verification-policy-json: ${{ steps.sign-evidence.outputs.verification-policy }}
           policy-path: tests/fixtures/dogfood-policy.json
+          expected-commit-sha: ${{ github.sha }}
+          require-revision-binding: "true"
+          expected-artifact-digests: ${{ steps.expected.outputs.digests }}
+          require-artifact-binding: "true"
+          fail-on-block: "false"
+
+      # ---- Release-binding negative controls: the SAME signed all-pass bundle ----
+      - name: STALE REVISION — the all-pass bundle must not allow another revision
+        id: wrong_revision
+        uses: ./
+        with:
+          bundle-path: .dogfood/signed/ship.bundle.signed.json
+          verification-policy-json: ${{ steps.sign-evidence.outputs.verification-policy }}
+          policy-path: tests/fixtures/dogfood-policy.json
+          expected-commit-sha: cccccccccccccccccccccccccccccccccccccccc
+          require-revision-binding: "true"
+          expected-artifact-digests: ${{ steps.expected.outputs.digests }}
+          require-artifact-binding: "true"
+          fail-on-block: "false"
+
+      - name: OTHER ARTIFACT — the all-pass bundle must not allow other bytes
+        id: wrong_artifact
+        uses: ./
+        with:
+          bundle-path: .dogfood/signed/ship.bundle.signed.json
+          verification-policy-json: ${{ steps.sign-evidence.outputs.verification-policy }}
+          policy-path: tests/fixtures/dogfood-policy.json
+          expected-commit-sha: ${{ github.sha }}
+          require-revision-binding: "true"
+          expected-artifact-digests: ${{ steps.expected.outputs.other-digests }}
+          require-artifact-binding: "true"
+          fail-on-block: "false"
+
+      - name: UNBOUND — a required expected revision that is not supplied must block
+        id: unbound
+        uses: ./
+        with:
+          bundle-path: .dogfood/signed/ship.bundle.signed.json
+          verification-policy-json: ${{ steps.sign-evidence.outputs.verification-policy }}
+          policy-path: tests/fixtures/dogfood-policy.json
+          require-revision-binding: "true"
           fail-on-block: "false"
 
       - name: Assert ship + no-ship decisions and the decision-row emit
@@ -115,6 +183,14 @@ jobs:
           NOSHIP_DECISION: ${{ steps.noship_observe.outputs.decision }}
           NOSHIP_REASONS: ${{ steps.noship_observe.outputs.reasons }}
           NOSHIP_SUMMARY: ${{ steps.noship_observe.outputs.summary }}
+          WRONG_REVISION_STATUS: ${{ steps.wrong_revision.outputs.verification-status }}
+          WRONG_REVISION_DECISION: ${{ steps.wrong_revision.outputs.decision }}
+          WRONG_REVISION_REASONS: ${{ steps.wrong_revision.outputs.reasons }}
+          WRONG_ARTIFACT_STATUS: ${{ steps.wrong_artifact.outputs.verification-status }}
+          WRONG_ARTIFACT_DECISION: ${{ steps.wrong_artifact.outputs.decision }}
+          WRONG_ARTIFACT_REASONS: ${{ steps.wrong_artifact.outputs.reasons }}
+          UNBOUND_DECISION: ${{ steps.unbound.outputs.decision }}
+          UNBOUND_REASONS: ${{ steps.unbound.outputs.reasons }}
         run: |
           set -euo pipefail
           # The python3 -c one-liners below intentionally use single quotes so
@@ -141,6 +217,19 @@ jobs:
           # shellcheck disable=SC2016
           echo "$NOSHIP_REASONS" | python3 -c 'import json,sys; r=" ".join(json.load(sys.stdin)); assert "intent-rollout-gate:ci:typecheck-and-tests" in r, "block reason must name the real failing gate"'
 
+          # --- Release-binding assertions ---
+          # The evidence is authentic and every gate passes; only the binding
+          # refuses, and each reason names the field that did not match.
+          for status in "$WRONG_REVISION_STATUS" "$WRONG_ARTIFACT_STATUS"; do
+            [ "$status" = "verified" ] || { echo "::error::binding controls must authenticate before they refuse"; exit 1; }
+          done
+          [ "$WRONG_REVISION_DECISION" = "block" ] || { echo "::error::evidence for another revision expected block, got '$WRONG_REVISION_DECISION'"; exit 1; }
+          [[ "$WRONG_REVISION_REASONS" == *"has commit_sha"*"not the expected release commit cccccccccccccccccccccccccccccccccccccccc"* ]] || { echo "::error::revision refusal must name commit_sha: $WRONG_REVISION_REASONS"; exit 1; }
+          [ "$WRONG_ARTIFACT_DECISION" = "block" ] || { echo "::error::evidence for another artifact expected block, got '$WRONG_ARTIFACT_DECISION'"; exit 1; }
+          [[ "$WRONG_ARTIFACT_REASONS" == *"has subject digest"* && "$WRONG_ARTIFACT_REASONS" == *"has input_hash"* ]] || { echo "::error::artifact refusal must name the subject digest and input_hash: $WRONG_ARTIFACT_REASONS"; exit 1; }
+          [ "$UNBOUND_DECISION" = "block" ] || { echo "::error::a missing required expected revision expected block, got '$UNBOUND_DECISION'"; exit 1; }
+          [[ "$UNBOUND_REASONS" == *"expected-commit-sha is required by require-revision-binding"* ]] || { echo "::error::unbound refusal must name the missing input: $UNBOUND_REASONS"; exit 1; }
+
           # --- DECISION-ROW emit assertions (the human-scannable decision row) ---
           # The Action renders a "## Intent Rollout Gate" decision block with the
           # required-gate table into both the `summary` output and
@@ -163,7 +252,7 @@ jobs:
           # same markdown the Action wrote to its step summary), which is the
           # consumer-facing emit surface a downstream repo actually reads.
 
-          echo "Dogfood OK: real bundle → allow on ship, block on no-ship, decision row emitted for both."
+          echo "Dogfood OK: real bundle → allow on ship, block on no-ship, decision row emitted for both; another revision, another artifact and an unbound run all block."
 
   # ---- NO-SHIP (enforce): the default fail-on-block MUST fail the job ----
   # Proven in its own job because a failing Action step would otherwise fail the
@@ -206,6 +295,21 @@ jobs:
           node scripts/sign-local-evidence.mjs --out-dir .dogfood/signed \
             .dogfood/ship.bundle.json .dogfood/no-ship.bundle.json
 
+      # Trusted workflow context, independent of the evidence generator: the
+      # digest of the committed bundle (verified in sync with src/ above) that
+      # both dogfood gates must have evaluated.
+      - name: Compute the expected artifact digest from the committed Action bundle
+        id: expected
+        run: |
+          set -euo pipefail
+          digest="sha256:$(sha256sum dist/index.js | cut -d' ' -f1)"
+          other="sha256:$(sha256sum package.json | cut -d' ' -f1)"
+          gates='["intent-rollout-gate:ci:dist-bundle-reproducible","intent-rollout-gate:ci:typecheck-and-tests"]'
+          {
+            echo "digests=$(jq -cn --argjson gates "$gates" --arg d "$digest" '[$gates[] | {(.): $d}] | add')"
+            echo "other-digests=$(jq -cn --argjson gates "$gates" --arg d "$other" '[$gates[] | {(.): $d}] | add')"
+          } >> "$GITHUB_OUTPUT"
+
       - name: NO-SHIP (enforce) — expect the Action to FAIL the job
         id: noship_enforce
         continue-on-error: true
@@ -214,6 +318,10 @@ jobs:
           bundle-path: .dogfood/signed/no-ship.bundle.signed.json
           verification-policy-json: ${{ steps.sign-evidence.outputs.verification-policy }}
           policy-path: tests/fixtures/dogfood-policy.json
+          expected-commit-sha: ${{ github.sha }}
+          require-revision-binding: "true"
+          expected-artifact-digests: ${{ steps.expected.outputs.digests }}
+          require-artifact-binding: "true"
           # fail-on-block defaults to true → a block decision must fail this step.
 
       - name: Assert the gate step actually failed (fail-closed enforcement)

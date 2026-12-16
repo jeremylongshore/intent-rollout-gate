@@ -7,6 +7,9 @@
  * does not already describe: no paths, key material, certificate contents or
  * OIDC subjects. The underlying error message stays internal.
  *
+ * `artifact-missing` means the evidence file is absent; `artifact-format`
+ * means a file is present but is not a readable signed artifact set.
+ *
  * With a keyed signer, a payload edited after signing and a signature made by
  * a different key that reuses the trusted key hint both surface as
  * `signature-invalid`: the verifier only knows the signature does not verify
@@ -14,6 +17,7 @@
  */
 export type VerificationFailureClass =
   | "trust-configuration"
+  | "artifact-missing"
   | "artifact-format"
   | "signature-missing"
   | "untrusted-signer"

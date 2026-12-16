@@ -54,9 +54,41 @@ inputs:
       configuration. When set, every gate-result/v1 row must carry exactly this
       commit_sha; a row for another or an abbreviated revision blocks. Empty
       (the default) keeps the previous behaviour, which does not bind evidence
-      to a revision.
+      to a revision, unless require-revision-binding is set. Never take this
+      value from evidence or from a file a pull request controls.
     required: false
     default: ''
+  require-revision-binding:
+    description: >-
+      Set to 'true' in production release workflows. A missing
+      expected-commit-sha then blocks, so the revision binding cannot be lost
+      to an empty expression. Empty or 'false' (the default) keeps
+      expected-commit-sha optional. Any other value is treated as 'true'
+      (fail closed).
+    required: false
+    default: 'false'
+  expected-artifact-digests:
+    description: >-
+      Optional JSON object, at most 64 KiB, that maps exact gate IDs to the
+      sha256:<64 hex> digest of the artifact each gate must have evaluated,
+      for example the digest of the package being released. Supply it from
+      protected workflow configuration or a trusted workflow step, never from
+      evidence or from a file a pull request controls. For every listed gate
+      at least one row must be present, and each of its rows must carry that
+      digest as both its subject digest and its input_hash; anything else
+      blocks. Gates that are not listed are not artifact-bound. Empty (the
+      default) keeps the previous behaviour, unless require-artifact-binding
+      is set.
+    required: false
+    default: ''
+  require-artifact-binding:
+    description: >-
+      Set to 'true' when the release workflow knows the digest of what it
+      releases. A missing expected-artifact-digests then blocks. Empty or
+      'false' (the default) keeps expected-artifact-digests optional. Any
+      other value is treated as 'true' (fail closed).
+    required: false
+    default: 'false'
   policy-path:
     description: >-
       Path to the rollout policy JSON document ({"required_gates":[...],
@@ -125,7 +157,8 @@ outputs:
   verification-failure-class:
     description: >-
       Set only when evidence authentication fails: trust-configuration,
-      artifact-format, signature-missing, untrusted-signer, signature-invalid,
+      artifact-missing (the evidence file is absent), artifact-format,
+      signature-missing, untrusted-signer, signature-invalid,
       statement-unsupported, predicate-invalid, subject-binding, transparency or
       unclassified. The reason also names the failing row index. Every class
       blocks; the class only says which check refused the evidence.

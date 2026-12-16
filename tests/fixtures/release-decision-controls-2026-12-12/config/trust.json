@@ -1,0 +1,9 @@
+{
+  "kind": "key",
+  "keyHint": "h2h-synthetic-key",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8nC3PPw90C6x6kEAfvqyLxS0JFHd\ntW+jlAp3SWbZIulij6GTxbFrLkrWLoOwPJQWQQbM/uOkD8YpPMlxpxn7qw==\n-----END PUBLIC KEY-----\n",
+  "status": "active",
+  "notBefore": "2020-01-01T00:00:00Z",
+  "notAfter": "2099-01-01T00:00:00Z",
+  "requireInclusion": false
+}

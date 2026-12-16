@@ -85,6 +85,16 @@ The decision-logic mutation budget lives upstream in `@intentsolutions/rollout-g
    supported when it explicitly requires a local row and the caller omits
    `report-path`; optional unknown rows retain delegated compatibility.
 
+7. **Release binding.** Tests MUST prove, on the frozen release-decision
+   controls (`tests/fixtures/release-decision-controls-2026-12-12`, each file
+   checked against its recorded digest), that with the release bound the
+   baseline allows while evidence for another revision and evidence for
+   another artifact block with a reason naming the field; that a caller passing
+   no binding input keeps the recorded decisions; that a required but missing
+   expected value blocks; that missing, malformed, stale and incompatible
+   evidence each block for their own reason; and that nothing in a row's
+   metadata can supply an expected value or satisfy a required gate.
+
 ## CI gates (`.github/workflows/ci.yml`)
 
 | Job | Gate |

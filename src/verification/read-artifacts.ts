@@ -1,10 +1,28 @@
 import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
+import { VerificationFailure } from "./failure";
 import { MAX_ARTIFACT_BYTES } from "./verify-artifacts";
+
+/** Open the evidence file; an absent file is missing evidence, not bad format. */
+function openEvidence(path: string): number {
+  try {
+    // O_NONBLOCK prevents a path raced to a FIFO from blocking before fstat.
+    return openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR")
+      throw new VerificationFailure(
+        "artifact-missing",
+        "signed artifact set does not exist",
+        null,
+        { cause: err },
+      );
+    throw err;
+  }
+}
 
 /** Bounded descriptor read; never allocates the untrusted file's reported size. */
 export function readSignedArtifacts(path: string): Buffer {
-  // O_NONBLOCK prevents a path raced to a FIFO from blocking before fstat.
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  const fd = openEvidence(path);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile())
