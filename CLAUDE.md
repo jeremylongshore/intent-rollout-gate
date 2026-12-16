@@ -35,7 +35,9 @@ The convergence couples at the schema layer (the `gate-result/v1` predicate URI)
 
 **THIN SHELL rule (Blueprint A, DR-018 § 9.2):** this repo must never contain decision logic. `decideAuthenticated()` / `decide()` / `parsePolicy()` and all gate semantics live in the published `@intentsolutions/rollout-gate` package (j-rig monorepo). If decision behavior must change, change it upstream and bump the dependency here. PRs re-implementing gate semantics locally are out of order.
 
-**One exception to "no logic":** the shell runs each consumed `gate-result/v1` predicate body through the kernel's `GateResultV1Schema` (`@intentsolutions/core`) as an ADVISORY check (`countKernelInvalidPredicates`) — a malformed body surfaces a `core.warning` but never blocks; the decision stays 100% delegated.
+**One exception to "no logic":** the shell runs each consumed `gate-result/v1` predicate body through the kernel's `GateResultV1ReaderSchema` (`@intentsolutions/core`) as an ADVISORY check (`countKernelInvalidPredicates`) — a malformed body surfaces a `core.warning` but never blocks; the decision stays 100% delegated.
+
+**Reader schemas for evidence someone else signed, writer schemas for what this repo emits.** `src/verification/verify-row.ts` reads each authenticated `gate-result/v1` predicate with `GateResultV1ReaderSchema` and hands on the parsed output, not the signed original: every known field and cross-field invariant is enforced (`predicate-invalid` on violation), and a field a later kernel revision adds is dropped before the binding checks and the delegated decision. `payloadBytes` stays the exact signed bytes. Never pass the unparsed predicate downstream, and never move an emitter (`scripts/dogfood-bundle.mjs`, `ci/emit-evidence.ts`) to a reader schema. `tests/reader-schema.test.ts` holds both sides.
 
 The optional `report-path` input is also wiring, not decision logic. It binds
 exact generic-report bytes to one passing `audit-harness:ci:report-lineage` row

@@ -70,8 +70,15 @@ The decision-logic mutation budget lives upstream in `@intentsolutions/rollout-g
 4. **Kernel source of truth.** `SUPPORTED_PREDICATE_URI` MUST equal
    `GATE_RESULT_V1_URI` from `@intentsolutions/core` by identity (no local
    duplicate). Consumed gate-result rows MAY be narrowed through
-   `GateResultV1Schema`, but only as an ADDITIVE advisory that never overrides
-   the delegated decision.
+   `GateResultV1ReaderSchema`, but only as an ADDITIVE advisory that never overrides
+   the delegated decision. Evidence someone else signed is read with the kernel
+   reader schemas: tests MUST prove that an authenticated row with a field this
+   kernel version does not define is accepted with that field dropped before
+   the binding checks and the delegated decision, that a violation of any
+   known field or cross-field invariant still blocks as `predicate-invalid`,
+   and that a dropped field cannot change a decision or stand in for an
+   expected release value. What this repo emits stays on the strict writer
+   schemas.
 5. **dist sync.** `dist/index.js` is a committed artifact. Any source change
    MUST be accompanied by a rebuild (`pnpm run build`); CI fails on a stale dist.
 6. **Promotion provenance.** When `report-path` is supplied, tests MUST prove

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Signed evidence is read with the kernel reader schema, and the bundled contracts kernel `@intentsolutions/core` moves from 0.12.1 to 0.13.0 to get it. An authenticated gate-result/v1 row that carries a predicate field this kernel version does not define is no longer refused as `predicate-invalid`. The field is dropped, at every object level the kernel defines, before the binding checks and the delegated decision, so it can change neither. Everything the kernel does define is enforced exactly as before: a missing, mistyped or malformed known field, or a broken cross-field rule, still blocks as `predicate-invalid`, with or without an unknown field beside it. The signed bytes are not altered. The open `metadata` record is kept whole, as the kernel defines it. Evidence the Action emits about itself stays on the strict writer schema. No input or output changes.
 - The bundled contracts kernel `@intentsolutions/core` moves from 0.11.1 to 0.12.1. The gate-result, skill-refiner-pass and evidence-statement validators the Action calls are byte-identical in both versions. The bundle gains the kernel's new trajectory-assertion schemas, which the Action does not call. No input, output or decision changes.
 - The bundled Sigstore verifier moves from `@sigstore/verify` 4.1.3 to 4.1.5, and its `@sigstore/core` dependency from 4.0.1 to 4.0.2. Verification is stricter; evidence that verified before can now be refused in these cases:
   - a transparency-log entry that does not record the same key or certificate that signed the evidence;
@@ -45,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   ECDSA and RSA verification names SHA-256 explicitly where it previously relied on the platform default. No input or output changes.
 - The development and release tooling moves from `@intentsolutions/audit-harness` 2.0.0 to 3.1.0, and the release workflow's DNSSEC and CAA pre-flight fetches its two scripts from 3.1.0 where it fetched them from 1.1.8. Both scripts are byte-identical in the two versions. 3.1.0 fixes `escape-scan` passing a diff larger than a pipe buffer without reporting its findings. The Action bundle is unchanged.
+- Development and CI tooling only, with no change to the Action bundle: `actions/setup-node` moves from v6 to v7 in the CI, dogfood and release workflows (same inputs; none of them uses a registry URL or `NODE_AUTH_TOKEN`, which is what v7 changed); the claim pre-check pins the lab's reusable workflow at a later commit where that file is byte-identical; and the test-only packages `@sigstore/mock` (0.13.1 to 0.13.3), `@sigstore/sign` (5.1.0 to 5.1.2), `@types/node` (22.19.21 to 22.20.8) and `prettier` (3.8.4 to 3.10.3) move within their major versions.
 
 ## [1.1.0] - prepared 2026-12-05
 
