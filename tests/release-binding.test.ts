@@ -291,7 +291,12 @@ describe("frozen release-decision controls", () => {
   const manifest = JSON.parse(
     readFileSync(join(CONTROLS, "controls.json"), "utf8"),
   ) as {
-    controls: { id: string; class: string; input_sha256: string }[];
+    controls: {
+      id: string;
+      class: string;
+      input_sha256: string;
+      gate_v1_1_0: { decision: string; verification_status: string };
+    }[];
   };
   const ids = manifest.controls.map((control) => control.id);
 
@@ -328,7 +333,10 @@ describe("frozen release-decision controls", () => {
   });
 
   // An external 1.x caller that passes neither binding input keeps the
-  // decisions recorded for v1.1.0, including the two unbound gaps.
+  // decisions recorded for v1.1.0, including the two unbound gaps. The one
+  // difference is gap-unknown-later-field: the row is now read with the kernel
+  // reader schema, so the allow its record asks for is what it gets
+  // (tests/reader-schema.test.ts).
   const UNBOUND: Record<string, [string, string]> = {
     "allow-baseline": ["allow", "verified"],
     "allow-optional-advisory": ["allow", "verified"],
@@ -345,7 +353,7 @@ describe("frozen release-decision controls", () => {
     "refuse-required-advisory": ["block", "verified"],
     "refuse-stub-metadata-on-required": ["block", "verified"],
     "refuse-wrong-predicate-type": ["block", "failed"],
-    "gap-unknown-later-field": ["block", "failed"],
+    "gap-unknown-later-field": ["allow", "verified"],
     "gap-wrong-revision": ["allow", "verified"],
     "gap-wrong-artifact": ["allow", "verified"],
     "gap-required-pass-nothing-evaluated": ["allow", "verified"],
@@ -353,6 +361,17 @@ describe("frozen release-decision controls", () => {
 
   it("lists an unbound expectation for every recorded control", () => {
     expect(Object.keys(UNBOUND).sort()).toEqual([...ids].sort());
+  });
+
+  it("departs from the recorded v1.1.0 decisions only for the unknown later field", () => {
+    const changed = manifest.controls
+      .filter(
+        (control) =>
+          control.gate_v1_1_0.decision !== UNBOUND[control.id]![0] ||
+          control.gate_v1_1_0.verification_status !== UNBOUND[control.id]![1],
+      )
+      .map((control) => control.id);
+    expect(changed).toEqual(["gap-unknown-later-field"]);
   });
 
   it.each(Object.entries(UNBOUND))(

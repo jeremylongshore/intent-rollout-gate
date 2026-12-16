@@ -7,7 +7,7 @@ import {
   type SignedEntity,
 } from "@sigstore/verify";
 import {
-  GateResultV1Schema,
+  GateResultV1ReaderSchema,
   SkillRefinerPassV1Schema,
 } from "@intentsolutions/core/validators/v1";
 import {
@@ -38,6 +38,12 @@ export type RowTrustPolicy = {
 export interface VerifiedRow {
   /** The exact authenticated payload, not JSON re-serialization. */
   payloadBytes: Buffer;
+  /**
+   * The authenticated Statement as this Action reads it. A gate-result/v1
+   * predicate is the kernel reader schema's output: every field this kernel
+   * version knows, validated, with any later field dropped. Nothing downstream
+   * can act on a field the kernel does not define.
+   */
   statement: Record<string, unknown>;
   transparency: "verified-inclusion" | "private-unanchored";
 }
@@ -84,8 +90,12 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
       );
     return statement;
   }
+  // Someone else signed this row, so it is read with the kernel READER schema:
+  // every known field and cross-field invariant is enforced exactly as the
+  // writer schema enforces it, and a field added by a later kernel revision is
+  // dropped instead of failing the row.
   const predicate = phase("predicate-invalid", () =>
-    GateResultV1Schema.parse(statement.predicate),
+    GateResultV1ReaderSchema.parse(statement.predicate),
   );
   const hash = predicate.input_hash;
   if (!/^sha256:[a-f0-9]{64}$/.test(hash))
@@ -112,7 +122,9 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
       "subject identity or digest mismatch",
     );
   }
-  return statement;
+  // Hand on the reader's output, not the signed original: the dropped fields
+  // never reach the binding checks or the delegated decision.
+  return { ...statement, predicate };
 }
 
 function identityPolicy(trust: RowTrustPolicy): VerificationPolicy | undefined {

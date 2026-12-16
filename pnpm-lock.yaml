@@ -23,8 +23,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1(patch_hash=8216a1646045c96a2119e45a7eb5e8152c77c87ef6a38d80b6f111c3568bd323)
       '@intentsolutions/core':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: 0.13.0
+        version: 0.13.0
       '@intentsolutions/rollout-gate':
         specifier: 2.3.0
         version: 2.3.0
@@ -48,8 +48,8 @@ importers:
         specifier: 4.0.2
         version: 4.0.2
       '@sigstore/mock':
-        specifier: 0.13.1
-        version: 0.13.1(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))
+        specifier: 0.13.3
+        version: 0.13.3(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))
       '@sigstore/protobuf-specs':
         specifier: 0.5.2
         version: 0.5.2
@@ -57,11 +57,11 @@ importers:
         specifier: 5.0.0
         version: 5.0.0
       '@sigstore/sign':
-        specifier: 5.1.0
-        version: 5.1.0
+        specifier: 5.1.2
+        version: 5.1.2
       '@types/node':
-        specifier: ^22.0.0
-        version: 22.19.21
+        specifier: ^22.20.8
+        version: 22.20.8
       '@vitest/coverage-v8':
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -69,17 +69,17 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       prettier:
-        specifier: ^3.4.2
-        version: 3.8.4
+        specifier: ^3.10.2
+        version: 3.10.3
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
       vite:
         specifier: 8.4.2
-        version: 8.4.2(@types/node@22.19.21)(esbuild@0.28.2)
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@22.19.21)(@vitest/coverage-v8@4.1.12)(vite@8.4.2(@types/node@22.19.21)(esbuild@0.28.2))
+        version: 4.1.12(@types/node@22.20.8)(@vitest/coverage-v8@4.1.12)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
 
 packages:
 
@@ -281,8 +281,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@intentsolutions/core@0.12.1':
-    resolution: {integrity: sha512-aV1kyOtHFhrZgcjlDo0u89GFVXAx6HB8I8CMTUh4pTDe5/d40xPPulSaEIQmnLGnEuZodwsTdr+1+VoLCGeFKA==}
+  '@intentsolutions/core@0.13.0':
+    resolution: {integrity: sha512-L9dNtjIsjIRcH/rfu41uHbDc/KgCBOIQkbaPaJHTvYTPe2FUMIDWZjRnQouA+ERcEU3x2bpVQCr4m7p3HlM8CA==}
     engines: {node: '>=20.0.0', pnpm: '>=9.0.0'}
 
   '@intentsolutions/rollout-gate@2.3.0':
@@ -521,8 +521,8 @@ packages:
     resolution: {integrity: sha512-wf6WUZeztW4jUqCqFoofr9kcIKbDjhgIU1nddbb8H7Iwug36vOJkcvS5/6inmjjlLqgsHiHkfYh0ty0WQNBVTA==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@sigstore/mock@0.13.1':
-    resolution: {integrity: sha512-al0urjOkECkqUF4pGJv9z5yGzDO585907Y56cpOvh6+kHN2m0hhEGFt3xctPA29neWRDxQQ143MNk4qFYHchUQ==}
+  '@sigstore/mock@0.13.3':
+    resolution: {integrity: sha512-hr76wHbsw0NCsjLwswDujZaYwhrXPWdpN1UZ3paP8doY+wkli59Abg6skh+rzheJvqzfOv+UPH7MXGWte4g7Hg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   '@sigstore/protobuf-specs@0.5.2':
@@ -533,8 +533,8 @@ packages:
     resolution: {integrity: sha512-Mxd9OvHXO52bqE/h3YmWbmBGmMl1ihn2HEnjWAE2RjL1qTE2q66rfZhxWDvxEM/NjdBKrKKJ3S/Ot+r1GSShFg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@sigstore/sign@5.1.0':
-    resolution: {integrity: sha512-obt7Ukh6juytRSKFsUM0keWK/eRbasdkIh7s1ZszFFvCW1eNNeVe14EvQDsmCgfHrV41gN/y2qbAz2IiwUiFjw==}
+  '@sigstore/sign@5.1.2':
+    resolution: {integrity: sha512-K3LcaG7jdk7JqP7Fd5LHnT/C1Q6irXLVLRA+IaifPrkol+t5U5vtlHV9zkTLebgbV3KEYwQG3dCp9e7dbMAfbg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   '@sigstore/tuf@5.0.1':
@@ -565,8 +565,8 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@types/node@22.19.21':
-    resolution: {integrity: sha512-VMeFBSCKQKmm2swI2kW51SFusDqekC6q9trBCvJ/JliDchFSuoYYKN7yVNjPthP1HKZcx3U1gI/wTcEBjEFKTA==}
+  '@types/node@22.20.8':
+    resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -865,8 +865,8 @@ packages:
     resolution: {integrity: sha512-HGYWWS/ehqTV3xN10i23tkPkpH46MLCIMFNCaaKNavAXTF1RkqxawEPtnjnGZ6XKSInBKkiOA5BKS+aZiY3AvA==}
     engines: {node: '>=8'}
 
-  jose@5.10.0:
-    resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
@@ -1052,8 +1052,8 @@ packages:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
-  prettier@3.8.4:
-    resolution: {integrity: sha512-N2MylSdi48+5N/6S5j+maeHbUSIzzZ5uOcX5Hm4QpV8Dkb1HFjfAKTKX6yNPJQD9AhcT3ifHNB66tWTTJDi11Q==}
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -1387,7 +1387,7 @@ snapshots:
 
   '@intentsolutions/audit-harness@3.1.0': {}
 
-  '@intentsolutions/core@0.12.1':
+  '@intentsolutions/core@0.13.0':
     dependencies:
       zod: 4.6.7
 
@@ -1601,7 +1601,7 @@ snapshots:
 
   '@sigstore/core@4.0.2': {}
 
-  '@sigstore/mock@0.13.1(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))':
+  '@sigstore/mock@0.13.3(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))':
     dependencies:
       '@peculiar/webcrypto': 2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(webcrypto-core@2.0.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@peculiar/json-schema@3.0.0)(asn1js@4.1.0))
       '@peculiar/x509': 3.1.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(asn1js@4.1.0)
@@ -1609,7 +1609,7 @@ snapshots:
       asn1js: 4.1.0
       bytestreamjs: 2.0.1
       canonicalize: 5.1.0
-      jose: 5.10.0
+      jose: 6.3.1
       nock: 13.5.6
       pkijs: 4.0.1(asn1js@4.1.0)
       pvutils: 1.2.0
@@ -1624,7 +1624,7 @@ snapshots:
 
   '@sigstore/rekor-types@5.0.0': {}
 
-  '@sigstore/sign@5.1.0':
+  '@sigstore/sign@5.1.2':
     dependencies:
       '@gar/promise-retry': 1.0.3
       '@sigstore/bundle': 5.0.1
@@ -1667,7 +1667,7 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/node@22.19.21':
+  '@types/node@22.20.8':
     dependencies:
       undici-types: 6.21.0
 
@@ -1743,7 +1743,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 4.1.12(@types/node@22.19.21)(@vitest/coverage-v8@4.1.12)(vite@8.4.2(@types/node@22.19.21)(esbuild@0.28.2))
+      vitest: 4.1.12(@types/node@22.20.8)(@vitest/coverage-v8@4.1.12)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -1754,13 +1754,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.0
 
-  '@vitest/mocker@4.1.12(vite@8.4.2(@types/node@22.19.21)(esbuild@0.28.2))':
+  '@vitest/mocker@4.1.12(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.4.2(@types/node@22.19.21)(esbuild@0.28.2)
+      vite: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -1935,7 +1935,7 @@ snapshots:
       html-escaper: 2.0.2
       istanbul-lib-report: 3.0.1
 
-  jose@5.10.0: {}
+  jose@6.3.1: {}
 
   js-tokens@10.0.0: {}
 
@@ -2110,7 +2110,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  prettier@3.8.4: {}
+  prettier@3.10.3: {}
 
   proc-log@7.0.0: {}
 
@@ -2234,7 +2234,7 @@ snapshots:
 
   undici@6.29.1(patch_hash=9add0c0b654855dae337e6617cfbfe4294b4b61ab15f4bf1fdcd7e0457c0bec0): {}
 
-  vite@8.4.2(@types/node@22.19.21)(esbuild@0.28.2):
+  vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2242,15 +2242,15 @@ snapshots:
       rolldown: 1.4.0
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.19.21
+      '@types/node': 22.20.8
       esbuild: 0.28.2
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@4.1.12(@types/node@22.19.21)(@vitest/coverage-v8@4.1.12)(vite@8.4.2(@types/node@22.19.21)(esbuild@0.28.2)):
+  vitest@4.1.12(@types/node@22.20.8)(@vitest/coverage-v8@4.1.12)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.2(@types/node@22.19.21)(esbuild@0.28.2))
+      '@vitest/mocker': 4.1.12(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -2267,10 +2267,10 @@ snapshots:
       tinyexec: 1.4.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
-      vite: 8.4.2(@types/node@22.19.21)(esbuild@0.28.2)
+      vite: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@types/node': 22.19.21
+      '@types/node': 22.20.8
       '@vitest/coverage-v8': 4.1.12(vitest@4.1.12)
     transitivePeerDependencies:
       - msw

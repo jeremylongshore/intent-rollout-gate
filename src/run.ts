@@ -29,7 +29,7 @@ import {
   SKILL_REFINER_PASS_V1_URI,
 } from "@intentsolutions/core";
 import {
-  GateResultV1Schema,
+  GateResultV1ReaderSchema,
   SkillRefinerPassV1Schema,
 } from "@intentsolutions/core/validators/v1";
 import { renderSummary, type RefinerAdvisoryRow } from "./summary";
@@ -562,8 +562,10 @@ function isRowOfType(row: unknown, uri: string): boolean {
 
 /**
  * OPTIONAL kernel-side narrowing (cab3): run every consumed gate-result
- * predicate body through the canonical kernel Zod schema
- * (`GateResultV1Schema` from `@intentsolutions/core`). This is ADVISORY only —
+ * predicate body through the canonical kernel Zod READER schema
+ * (`GateResultV1ReaderSchema` from `@intentsolutions/core`): the rows were
+ * produced by someone else, so a field added by a later kernel revision is not
+ * a defect, while every known field is still checked. This is ADVISORY only —
  * it never changes the ship/no-ship decision (that stays 100% delegated to
  * `@intentsolutions/rollout-gate`). It exists so a structurally-malformed
  * predicate body that the decision package happens to tolerate is still
@@ -586,7 +588,7 @@ export function countKernelInvalidPredicates(bundle: unknown): number {
       continue; // not a gate-result/v1 row — not this validator's concern
     }
     const predicate = (row as { predicate?: unknown }).predicate;
-    if (!GateResultV1Schema.safeParse(predicate).success) {
+    if (!GateResultV1ReaderSchema.safeParse(predicate).success) {
       invalid += 1;
     }
   }
@@ -906,7 +908,7 @@ async function execute(
     if (kernelInvalid > 0) {
       core.warning(
         `${kernelInvalid} gate-result/v1 predicate body(ies) failed kernel ` +
-          `@intentsolutions/core GateResultV1Schema validation (advisory only; ` +
+          `@intentsolutions/core GateResultV1ReaderSchema validation (advisory only; ` +
           `decision is unaffected)`,
       );
     }

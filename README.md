@@ -32,6 +32,12 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    at `bundle-path`, using externally trusted `verification-policy-json`.
    Sigstore verifies signatures, certificate identities and claimed inclusion proofs;
    invalid or unsigned evidence blocks before decision or advisory processing.
+   Each authenticated gate-result/v1 predicate is then read with the kernel
+   reader schema from `@intentsolutions/core`. Every field this kernel version
+   defines is enforced, and a violation blocks as `predicate-invalid`. A field
+   added by a later kernel revision does not fail the row: it is dropped, so
+   neither the binding checks nor the delegated decision ever see it, and it
+   can carry no authority.
 2. **Resolves the rollout policy** from exactly one of `policy-path` (a JSON
    file) or `policy-json` (an inline JSON string). Both or neither → block.
 3. **Optionally binds the decision to the release being decided.** With
@@ -57,7 +63,7 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
 6. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
    [`@intentsolutions/rollout-gate@2.3.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
    Row validation reuses the kernel `@intentsolutions/core` gate-result/v1
-   statement schema — no schema is re-declared anywhere in this repo.
+   schemas — no schema is re-declared anywhere in this repo.
 7. **Reports**: `decision` + `reasons` outputs, a markdown step summary with
    the required-gate table and every blocking row, and a failing exit on
    `block` (unless `fail-on-block: 'false'`).
