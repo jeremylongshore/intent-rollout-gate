@@ -13,6 +13,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
+## [1.2.0] - 2026-12-16
+
+A corrective release. Prepared on 2026-12-16; the
+[GitHub releases](https://github.com/jeremylongshore/intent-rollout-gate/releases)
+list records publication.
+
+**What is new.** A caller can now state which release a decision is for, and
+the Action refuses evidence about anything else.
+
+- `expected-commit-sha` and `expected-artifact-digests` bind the decision to
+  the revision and the artifact bytes being released.
+  `require-revision-binding` and `require-artifact-binding` make a missing
+  expected value a refusal.
+- The policy field `require_evaluated_dimensions: true` stops a required gate
+  from being satisfied by a `pass` that evaluated nothing.
+- The `verification-failure-class` output says which authentication check
+  refused the evidence.
+
+**What is unchanged for a caller who passes no new input and whose policy
+carries no new field.** The decision for every one of the 19 recorded
+release-decision controls is the same as on v1.1.0, with the one exception
+below. No input was removed or renamed, and no default changed. Two things such
+a caller can still notice:
+
+- The block reason for evidence that fails authentication now ends with the
+  failing check and row, for example
+  `Evidence authentication or signed artifact format failed (signature-invalid at row 1)`.
+  On v1.1.0 the reason stopped before the parenthesis. Match on the prefix or,
+  better, on the `decision` output.
+- Sigstore verification is stricter in the cases listed under Changed. Evidence
+  with a malformed certificate chain, timestamp or checkpoint that verified
+  before can now be refused.
+
+**The one loosening.** An authenticated gate-result/v1 row carrying a predicate
+field this Action's kernel does not define is no longer refused. The field is
+dropped before any check or decision reads the row, so it has no effect. On
+v1.1.0 such a row blocked. Every field the kernel does define is enforced as
+before.
+
 ### Added
 
 - Release binding ([#126](https://github.com/jeremylongshore/intent-rollout-gate/issues/126)). A validly signed, passing row that describes another revision or other bytes can no longer allow a release whose caller states what is being released. All four inputs are optional and default to the earlier behaviour: a caller that passes none of them gets the same decisions as before.
@@ -29,12 +68,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `expected-artifact-digests is required by require-artifact-binding, but no expected artifact digest was supplied`
     - `expected-commit-sha must be a full 40-character hex commit SHA`
     - `expected-artifact-digests must be a JSON object that maps at least one exact gate ID to a sha256:<64 hex> digest`
+- Evaluated dimensions. The policy field `require_evaluated_dimensions` (default `false`) is available because the bundled decision library `@intentsolutions/rollout-gate` moves from 2.3.0 to 2.4.0. With `true`, a required gate is satisfied only by passing rows that each evaluated at least one coverage dimension; a `pass` whose `coverage.dimensions_evaluated` is empty blocks with the new reason `required gate '<pattern>' passed without evaluating any coverage dimension ('<gate id>')`. A policy that omits the field, or sets it to `false`, decides exactly as before: `pass` alone satisfies a required gate. The policy schema is closed, so the v1.1.0 Action and earlier refuse a policy that carries the field. This repository's dogfood policy sets it, and the dogfood workflow proves on the built Action, against the recorded control, that a required pass that evaluated nothing blocks under the flag, that the same evidence allows when the flag is omitted, and that rows which evaluated a dimension allow under the flag.
 - The `verification-failure-class` output names the authentication check that refused the evidence, and the block reason repeats it with the failing row index, for example `Evidence authentication or signed artifact format failed (signature-invalid at row 1)`. The decision is unchanged: every class blocks. An absent evidence file reports `artifact-missing`; a file that is present but is not a readable signed artifact set reports `artifact-format`.
 - The dogfood workflow binds its own decision to `github.sha` and to the digest of the committed `dist/index.js`, with both requirements on, and proves on the built Action that evidence for another revision, evidence for another artifact and a missing expected revision each block.
 
 ### Changed
 
-- Signed evidence is read with the kernel reader schema, and the bundled contracts kernel `@intentsolutions/core` moves from 0.12.1 to 0.13.0 to get it. An authenticated gate-result/v1 row that carries a predicate field this kernel version does not define is no longer refused as `predicate-invalid`. The field is dropped, at every object level the kernel defines, before the binding checks and the delegated decision, so it can change neither. Everything the kernel does define is enforced exactly as before: a missing, mistyped or malformed known field, or a broken cross-field rule, still blocks as `predicate-invalid`, with or without an unknown field beside it. The signed bytes are not altered. The open `metadata` record is kept whole, as the kernel defines it. Evidence the Action emits about itself stays on the strict writer schema. No input or output changes.
+- Signed evidence is read with the kernel reader schema, and the bundled contracts kernel `@intentsolutions/core` moves from 0.12.1 to 0.13.0 to get it. An authenticated gate-result/v1 row that carries a predicate field this kernel version does not define is no longer refused as `predicate-invalid`. The field is dropped, at every object level the kernel defines, before the binding checks and the delegated decision, so it can change neither. Everything the kernel does define is enforced exactly as before: a missing, mistyped or malformed known field, or a broken cross-field rule, still blocks as `predicate-invalid`, with or without an unknown field beside it. The signed bytes are not altered. The open `metadata` record is kept whole, as the kernel defines it. Evidence the Action emits about itself stays on the strict writer schema. `@intentsolutions/rollout-gate` 2.4.0 reads rows the same way, so the Action and the library it delegates to agree. No input or output changes.
 - The bundled contracts kernel `@intentsolutions/core` moves from 0.11.1 to 0.12.1. The gate-result, skill-refiner-pass and evidence-statement validators the Action calls are byte-identical in both versions. The bundle gains the kernel's new trajectory-assertion schemas, which the Action does not call. No input, output or decision changes.
 - The bundled Sigstore verifier moves from `@sigstore/verify` 4.1.3 to 4.1.5, and its `@sigstore/core` dependency from 4.0.1 to 4.0.2. Verification is stricter; evidence that verified before can now be refused in these cases:
   - a transparency-log entry that does not record the same key or certificate that signed the evidence;
@@ -305,7 +345,8 @@ This release satisfies DR-002 § 6 acceptance criteria **1** (frozen consumption
 
 - **License relicensed from MIT to Apache 2.0** (#12, commit `295cbe4`) — BREAKING. Mirrors the audit-harness (#32) and `j-rig-skill-binary-eval` (#73) relicenses. Per Blueprint A, the 5-repo IEP taxonomy standardizes on Apache 2.0 for downstream-friendly patent grant.
 
-[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/66825d1b3bcff92dc8556bcd31c6de00cbe63ae7...HEAD
+[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...66825d1b3bcff92dc8556bcd31c6de00cbe63ae7
 [1.0.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.2...v1.0.0
 [0.3.2]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.1...v0.3.2

@@ -61,7 +61,7 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    or inconsistent producer metadata blocks before delegation. Optional
    unknown local rows retain the delegated package's compatibility behavior.
 6. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
-   [`@intentsolutions/rollout-gate@2.3.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
+   [`@intentsolutions/rollout-gate@2.4.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
    Row validation reuses the kernel `@intentsolutions/core` gate-result/v1
    schemas — no schema is re-declared anywhere in this repo.
 7. **Reports**: `decision` + `reasons` outputs, a markdown step summary with
@@ -105,16 +105,16 @@ A tag release signs dashboard evidence after the namespace checks. Distribution 
 Signature verification proves who produced a row and that the row is
 internally consistent. It does not prove the row is about this release: a
 valid, passing row from an older revision, or about other bytes, authenticates
-just as well. Two inputs close that gap. They are in the Action on `main` and
-ship in the release after v1.1.0; the commits pinned elsewhere in this README
-predate them.
+just as well. Two inputs close that gap. They ship in `v1.2.0`. The Action
+commit pinned elsewhere in this README is the v1.1.0 release, which predates
+them, so use `v1.2.0` or later for anything in this section.
 
 ```yaml
 - name: Digest the artifact this workflow is about to release
   id: artifact
   run: echo "digest=sha256:$(sha256sum dist/package.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
-- uses: jeremylongshore/intent-rollout-gate@<release commit>
+- uses: jeremylongshore/intent-rollout-gate@v1.2.0 # or the commit that tag names
   with:
     bundle-path: evidence/signed-rows.json
     verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
@@ -241,11 +241,24 @@ requires the lineage gate.
   "advisory_blocks": false,
   "allow_unknown_gates": true,
   "forbid_providers": ["stub"],
-  "require_ground_truth": true
+  "require_ground_truth": true,
+  "require_evaluated_dimensions": false
 }
 ```
 
 `required_gates` patterns match `gate_id` values; `*` is the only wildcard.
+`require_evaluated_dimensions` (default `false`, from `v1.2.0`) decides whether
+a required gate can be satisfied by a row that checked nothing. With `true`, a
+required gate is satisfied only by passing rows that each evaluated at least
+one coverage dimension. A `pass` whose `coverage.dimensions_evaluated` is empty
+blocks with
+`required gate '<pattern>' passed without evaluating any coverage dimension ('<gate id>')`.
+With the field omitted or `false`, `pass` alone satisfies a required gate, as
+in every earlier release. Set it to `true` in a production release policy: a
+gate that ran and skipped everything is not evidence. The policy schema is
+closed, so the v1.1.0 Action and earlier refuse a policy that carries this
+field; add it when the caller pins `v1.2.0` or later. This repository's own
+dogfood policy sets it.
 `forbid_providers` (default `["stub"]`) by default blocks a row whose
 `predicate.metadata.provider` is listed, and `require_ground_truth` (default
 `true`) by default blocks a row whose `predicate.metadata.ground_truth` is `false`, as
