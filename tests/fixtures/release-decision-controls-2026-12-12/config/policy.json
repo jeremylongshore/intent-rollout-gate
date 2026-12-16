@@ -1,0 +1,13 @@
+{
+  "required_gates": [
+    "bench:ci:build",
+    "bench:ci:test"
+  ],
+  "forbid_decisions": [
+    "fail",
+    "error"
+  ],
+  "descriptive_metadata_gates": [
+    "bench:ci:notes"
+  ]
+}

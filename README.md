@@ -34,7 +34,13 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    invalid or unsigned evidence blocks before decision or advisory processing.
 2. **Resolves the rollout policy** from exactly one of `policy-path` (a JSON
    file) or `policy-json` (an inline JSON string). Both or neither → block.
-3. **Optionally binds a generic report** supplied through `report-path` to the
+3. **Optionally binds the decision to the release being decided.** With
+   `expected-commit-sha`, every row must carry that exact `commit_sha`. With
+   `expected-artifact-digests`, each listed gate must have evaluated exactly
+   the listed bytes. Evidence for another revision or another artifact blocks,
+   however valid its signature. See
+   [Bind the decision to the release](#bind-the-decision-to-the-release).
+4. **Optionally binds a generic report** supplied through `report-path` to the
    exact report bytes. Promotion then requires one passing
    `audit-harness:ci:report-lineage` row with the matching input hash and subject
    digest, selected Grader identity, Run counts, clean sample-balance metadata,
@@ -42,24 +48,25 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    `audit-manifest-path`, because the producer hashes the report, a NUL
    separator, and the verified audit manifest together. This is a provenance
    preflight; it does not re-implement rollout algebra.
-4. **Verifies required real-skill promotion evidence.** A policy pattern that
+5. **Verifies required real-skill promotion evidence.** A policy pattern that
    matches `j-rig:local:*` activates the additive
    `j-rig/skill-promotion/v1` preflight. It binds run, skill, profile, Grader,
    threshold, and executed no-regression evidence; missing, stale, advisory,
    or inconsistent producer metadata blocks before delegation. Optional
    unknown local rows retain the delegated package's compatibility behavior.
-5. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
+6. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
    [`@intentsolutions/rollout-gate@2.3.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
    Row validation reuses the kernel `@intentsolutions/core` gate-result/v1
    statement schema — no schema is re-declared anywhere in this repo.
-6. **Reports**: `decision` + `reasons` outputs, a markdown step summary with
+7. **Reports**: `decision` + `reasons` outputs, a markdown step summary with
    the required-gate table and every blocking row, and a failing exit on
    `block` (unless `fail-on-block: 'false'`).
 
 **Fail closed, everywhere.** Missing/unreadable/invalid-JSON bundle file,
 ambiguous policy inputs, garbage policy, malformed bundle, empty bundle,
 schema-invalid rows, missing or non-passing required gates, forbidden
-decisions, unexpected wiring errors — all produce `decision=block` with every
+decisions, evidence for another revision or artifact when the release is
+bound, unexpected wiring errors — all produce `decision=block` with every
 contributing reason listed. There is no silent pass.
 
 Composable partial attestation (Evidence Bundle SPEC R2) still applies: a
@@ -86,6 +93,65 @@ For rollback, restore the previous producer and Action pins together. That
 legacy pair accepts unsigned rows.
 
 A tag release signs dashboard evidence after the namespace checks. Distribution signing is a separate manual operation. Its dry-run uses a local ephemeral identity.
+
+### Bind the decision to the release
+
+Signature verification proves who produced a row and that the row is
+internally consistent. It does not prove the row is about this release: a
+valid, passing row from an older revision, or about other bytes, authenticates
+just as well. Two inputs close that gap. They are in the Action on `main` and
+ship in the release after v1.1.0; the commits pinned elsewhere in this README
+predate them.
+
+```yaml
+- name: Digest the artifact this workflow is about to release
+  id: artifact
+  run: echo "digest=sha256:$(sha256sum dist/package.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+- uses: jeremylongshore/intent-rollout-gate@<release commit>
+  with:
+    bundle-path: evidence/signed-rows.json
+    verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
+    policy-path: tests/rollout-policy.json
+    expected-commit-sha: ${{ github.sha }}
+    require-revision-binding: 'true'
+    expected-artifact-digests: '{"bench:ci:package": "${{ steps.artifact.outputs.digest }}"}'
+    require-artifact-binding: 'true'
+```
+
+- **Revision.** `expected-commit-sha` is the full 40-character commit being
+  released. Every gate-result/v1 row must carry exactly that `commit_sha`.
+- **Artifact.** `expected-artifact-digests` is a JSON object that maps exact
+  gate IDs to the `sha256:<64 hex>` digest that gate must have evaluated. Each
+  gate hashes its own input (a package, a report, a source tree), so there is
+  no single release digest: you name the gates that evaluate the released
+  artifact. For every listed gate at least one row must be present, and each of
+  its rows must carry the digest as both its subject digest and its
+  `input_hash`. Gates you do not list are not artifact-bound.
+- **Required binding.** Both inputs are optional, so a caller that passes
+  neither keeps the earlier behaviour. A production release workflow sets
+  `require-revision-binding: 'true'` (and `require-artifact-binding: 'true'`
+  where it knows the digest). A missing expected value then blocks, so the
+  binding cannot be lost to an empty expression or a renamed step output.
+- **Where the expected values come from.** Only from these inputs: the
+  workflow context (`github.sha`), protected configuration, or a step of the
+  release workflow itself. Never from the evidence, and never from a file a
+  pull request controls. Nothing a row says about itself, in its predicate or
+  its `metadata`, can supply or replace an expected value.
+
+| Evidence | Refusal reason |
+| --- | --- |
+| Row for another revision (stale or replayed) | `gate '<id>' at index <n> has commit_sha <sha>, not the expected release commit <sha> (expected-commit-sha)` |
+| Row whose subject digest is for other bytes | `gate '<id>' at index <n> has subject digest <hex>, not the expected artifact digest <hex> (expected-artifact-digests)` |
+| Row whose `input_hash` is for other bytes | `gate '<id>' at index <n> has input_hash <digest>, not the expected artifact digest <digest> (expected-artifact-digests)` |
+| Listed gate with no row | `expected-artifact-digests names gate '<id>', but the evidence has no gate-result/v1 row for it` |
+| `require-revision-binding` set, no expected revision | `expected-commit-sha is required by require-revision-binding, but no expected release commit was supplied` |
+| `require-artifact-binding` set, no expected digests | `expected-artifact-digests is required by require-artifact-binding, but no expected artifact digest was supplied` |
+| Expected revision is not a full commit SHA | `expected-commit-sha must be a full 40-character hex commit SHA` |
+| Expected digests are not a valid mapping | `expected-artifact-digests must be a JSON object that maps at least one exact gate ID to a sha256:<64 hex> digest` |
+
+Binding runs after authentication and before the policy decision, so
+`verification-status` is `verified` and `decision` is `block`.
 
 ### Legacy v0.3.2 caller
 
@@ -244,7 +310,10 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | `verification-policy-json` | yes | — | Trusted incoming key or exact OIDC identity configuration, at most 64 KiB; missing/invalid trust blocks. |
 | `report-path` | no | `''` | Optional exact J-Rig `unified-report/v1` or `suite-report/v1` JSON projection. When set, one passing `audit-harness:ci:report-lineage` row must match its bytes, subject digest, Grader identity, Run counts, sample-balance metadata, and schema. |
 | `audit-manifest-path` | no | `''` | Required with `suite-report/v1` when `report-path` is set; binds the exact J-Rig audit-manifest bytes used by `report-lineage`. Invalid without `report-path` or with `unified-report/v1`. |
-| `expected-commit-sha` | no | `''` | Full 40-character commit SHA of the release being decided, normally `${{ github.sha }}` from protected workflow configuration. When set, every gate-result/v1 row must carry exactly this `commit_sha`; a row for another or an abbreviated revision blocks. Empty keeps the previous behaviour, which does not bind evidence to a revision. |
+| `expected-commit-sha` | no | `''` | Full 40-character commit SHA of the release being decided, normally `${{ github.sha }}` from protected workflow configuration. When set, every gate-result/v1 row must carry exactly this `commit_sha`; a row for another or an abbreviated revision blocks. Empty keeps the previous behaviour, which does not bind evidence to a revision, unless `require-revision-binding` is set. |
+| `require-revision-binding` | no | `'false'` | `'true'` in production release workflows: a missing `expected-commit-sha` blocks. Empty or `'false'` keeps it optional. Any other value is treated as `'true'` (fail closed). |
+| `expected-artifact-digests` | no | `''` | JSON object, at most 64 KiB, mapping exact gate IDs to the `sha256:<64 hex>` digest each gate must have evaluated. Each listed gate needs at least one row, and each of its rows must carry the digest as its subject digest and its `input_hash`. Unlisted gates are not artifact-bound. Supply it from protected configuration or a trusted workflow step, never from evidence. |
+| `require-artifact-binding` | no | `'false'` | `'true'` when the workflow knows the digest of what it releases: a missing `expected-artifact-digests` blocks. Same parsing as `require-revision-binding`. |
 | `policy-path` | one of | `''` | Path to the rollout policy JSON document. Exactly one of `policy-path` / `policy-json` is required. |
 | `policy-json` | one of | `''` | Inline rollout policy JSON string. Exactly one of `policy-path` / `policy-json` is required. |
 | `fail-on-block` | no | `'true'` | `'true'`: a block decision fails the job. `'false'`: report-only. Anything other than an explicit `'false'` fails on block (fail closed). |
@@ -259,7 +328,7 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | Output | Purpose |
 | --- | --- |
 | `verification-transparency` | `all-inclusion` when every authenticated row has verified inclusion; `contains-private-unanchored` when at least one row is privately signed without inclusion; `not-verified` before authentication. Also shown in the summary; independent of the verdict. |
-| `verification-failure-class` | Set only when `verification-status` is `failed`: `trust-configuration`, `artifact-format`, `signature-missing`, `untrusted-signer`, `signature-invalid`, `statement-unsupported`, `predicate-invalid`, `subject-binding`, `transparency` or `unclassified`. The block reason repeats it with the failing row index. Every class blocks; the class says which check refused the evidence and carries no key, certificate, path or identity detail. With a keyed signer, a payload edited after signing and a signature by another key under the trusted hint are both `signature-invalid`. |
+| `verification-failure-class` | Set only when `verification-status` is `failed`: `trust-configuration`, `artifact-missing`, `artifact-format`, `signature-missing`, `untrusted-signer`, `signature-invalid`, `statement-unsupported`, `predicate-invalid`, `subject-binding`, `transparency` or `unclassified`. The block reason repeats it with the failing row index. Every class blocks; the class says which check refused the evidence and carries no key, certificate, path or identity detail. `artifact-missing` means the evidence file is absent; `artifact-format` means a file is present but is not a readable signed artifact set. With a keyed signer, a payload edited after signing and a signature by another key under the trusted hint are both `signature-invalid`. |
 | `verification-status` | `verified` after every row authenticates; `failed` on trust/authentication/format failure; `not-verified` if earlier wiring validation stops execution. Independent of the policy verdict and report-only exit knobs. |
 | `decision` | `allow` or `block`, verbatim from `@intentsolutions/rollout-gate` (`allow` ≙ ship, `block` ≙ no-ship in the pre-implementation vocabulary; `not-implemented` is retired). |
 | `reasons` | JSON array string of every blocking reason — empty array exactly when `decision` is `allow`. |

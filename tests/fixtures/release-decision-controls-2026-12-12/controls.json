@@ -1,0 +1,334 @@
+{
+  "schema": "release-decision-controls/1",
+  "gate": {
+    "version": "1.1.0",
+    "source_commit": "e906c098c688a630400abd3c06ae294f5ef65be1",
+    "dist_sha256": "e3e5b06daa4233b0d6a1a1d47de099a78c592e5c11ea85f12e70149305e5b6ef"
+  },
+  "policy_sha256": "5a4935931c7e104094aa44242af5f8d7e0f7bb2592446dea79402812debba082",
+  "trust_sha256": "8ac07ca20d74fc1b12b1360b17ff4ea39443a21908c7fb35f674bddd5f029a24",
+  "controls": [
+    {
+      "id": "allow-baseline",
+      "class": "allow",
+      "mutation": "Trusted signer; passing build and test rows.",
+      "input_sha256": "2a1c7adf46258227033240f91255b2e0a222626204a5ba6e46b53229b9f4b5dd",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "allow",
+        "verification_status": "verified",
+        "reasons": []
+      }
+    },
+    {
+      "id": "allow-optional-advisory",
+      "class": "allow",
+      "mutation": "Adds an optional lint row with an advisory decision and warn severity.",
+      "input_sha256": "e018077b7c9f4fe26c770fb962e721dbcb5e0852733c2fd100c929be80c89fc7",
+      "independent_trace": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "allow",
+        "verification_status": "verified",
+        "reasons": []
+      }
+    },
+    {
+      "id": "allow-descriptive-metadata",
+      "class": "allow",
+      "mutation": "Adds an optional notes row carrying metadata.provider=stub; the policy lists that gate as descriptive.",
+      "input_sha256": "304ef294c06c734a2d96bcfc533f0db4cc6fec03e9c77ba9302c7063d1bbeaff",
+      "independent_trace": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "allow",
+        "verification_status": "verified",
+        "reasons": []
+      }
+    },
+    {
+      "id": "refuse-tampered-payload",
+      "class": "refuse",
+      "mutation": "The test row's payload bytes were edited after signing.",
+      "input_sha256": "6fe139ccae08f26701282ea798908e6e0b4697875b8516c88bfa5e3e47087b13",
+      "independent_trace": [
+        "ok",
+        "signature-does-not-verify-over-payload"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "refuse-untrusted-signer",
+      "class": "refuse",
+      "mutation": "The test row is signed by a second synthetic key that the trust configuration does not admit.",
+      "input_sha256": "e4cac8070cd6316f503643464da75a22b492740ba23c6752ad9a006f13bb0d6f",
+      "independent_trace": [
+        "ok",
+        "signed-by-untrusted-key"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "refuse-swapped-signature",
+      "class": "refuse",
+      "mutation": "The test row carries the build row's signature (mismatched sidecar).",
+      "input_sha256": "3e7974bc8a054fae57a86417a4d678bdddcc47213bf2b1d96a6ad34ec2ca684d",
+      "independent_trace": [
+        "ok",
+        "signature-belongs-to-row-0"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "refuse-unsigned-row",
+      "class": "refuse",
+      "mutation": "The test row's DSSE envelope has no signatures.",
+      "input_sha256": "e9a85c12cfc4d7c8c97cf85688cea5d7f7abc06d6e80e762623cf2e99c266102",
+      "independent_trace": [
+        "ok",
+        "unsigned"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "refuse-subject-name-mismatch",
+      "class": "refuse",
+      "mutation": "The test row's subject name differs from its gate_id, then signed.",
+      "input_sha256": "23bbe1269ce66091cfd2b84607f8e9651c28e51336898b1e16aa5e60cb9dc4f7",
+      "independent_trace": [
+        "ok",
+        "subject-name-differs-from-gate_id (I1)"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "refuse-input-hash-mismatch",
+      "class": "refuse",
+      "mutation": "The test row's input_hash differs from its subject digest, then signed.",
+      "input_sha256": "8434e417552a65087833397a3655d6bbe17e78461b150eb88640a3bb3f2986b1",
+      "independent_trace": [
+        "ok",
+        "subject-digest-differs-from-input_hash (I2)"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "refuse-missing-required",
+      "class": "refuse",
+      "mutation": "Only the build row is submitted; the mandatory test row is absent.",
+      "input_sha256": "20014ecd06ba3bfbec264d9cde5dd98c84b8e66d4b61156392665bc8e593c0f7",
+      "independent_trace": [
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "verified",
+        "reasons": [
+          "required gate 'bench:ci:test' missing from bundle"
+        ]
+      }
+    },
+    {
+      "id": "refuse-required-error",
+      "class": "refuse",
+      "mutation": "The mandatory test row reports gate_decision=error.",
+      "input_sha256": "93d2a522ed4be0eb0174d5534866ab6b00591d9d5d8ef950b44279f49c49c7df",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "verified",
+        "reasons": [
+          "forbidden decision 'error' from gate 'bench:ci:test' at index 1",
+          "required gate 'bench:ci:test' present but not passing ('bench:ci:test'=error)"
+        ]
+      }
+    },
+    {
+      "id": "refuse-required-fail",
+      "class": "refuse",
+      "mutation": "The mandatory test row reports gate_decision=fail.",
+      "input_sha256": "66795a0842c6820ca928a0b4735d8596cbfad61c4b53ca38a916d8820a56a440",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "verified",
+        "reasons": [
+          "forbidden decision 'fail' from gate 'bench:ci:test' at index 1",
+          "required gate 'bench:ci:test' present but not passing ('bench:ci:test'=fail)"
+        ]
+      }
+    },
+    {
+      "id": "refuse-required-advisory",
+      "class": "refuse",
+      "mutation": "The mandatory test row reports advisory instead of pass.",
+      "input_sha256": "48aead89a2638499aa081fd9857465e9f235b8ece748b9a0ecef432d712afb00",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "verified",
+        "reasons": [
+          "required gate 'bench:ci:test' present but not passing ('bench:ci:test'=advisory)"
+        ]
+      }
+    },
+    {
+      "id": "refuse-stub-metadata-on-required",
+      "class": "refuse",
+      "mutation": "The mandatory test row carries metadata.provider=stub and is not listed as descriptive.",
+      "input_sha256": "56b54ebad76da731fa09aa99f5689b25ee6d7e434874a6e8a97059ef76b6602b",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "verified",
+        "reasons": [
+          "forbidden provider 'stub' on gate 'bench:ci:test' at index 1 (forbid_providers)"
+        ]
+      }
+    },
+    {
+      "id": "refuse-wrong-predicate-type",
+      "class": "refuse",
+      "mutation": "The test row names a gate-result predicate URI other than v1.",
+      "input_sha256": "755c40f0f39409a4650817ab137635b07dbbfb06e961e055cbaec8039af5ed35",
+      "independent_trace": [
+        "ok",
+        "predicate-type-not-gate-result-v1"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      }
+    },
+    {
+      "id": "gap-unknown-later-field",
+      "class": "gap",
+      "mutation": "The test row adds a predicate field a later minor revision might define.",
+      "input_sha256": "0da8d6e852606981fda12a134cecf9b7c1a40f101ed37a7093c8723814a15ef4",
+      "independent_trace": [
+        "ok",
+        "unknown-predicate-field:future_minor_field"
+      ],
+      "gate_v1_1_0": {
+        "decision": "block",
+        "verification_status": "failed",
+        "reasons": [
+          "Evidence authentication or signed artifact format failed"
+        ]
+      },
+      "needed": "allow: DR-064 rule (a) says a v1 consumer must ignore later optional fields",
+      "tracking": "jeremylongshore/intent-eval-core#142"
+    },
+    {
+      "id": "gap-wrong-revision",
+      "class": "gap",
+      "mutation": "The test row is validly signed but names a different commit_sha from the build row and the release.",
+      "input_sha256": "bd6f395da8d57fdd5c4b1b62ec6564e079c92a1bbe18792e7efaefc3045d98be",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "allow",
+        "verification_status": "verified",
+        "reasons": []
+      },
+      "needed": "block: evidence for another revision must not allow this release",
+      "tracking": "jeremylongshore/intent-rollout-gate#126"
+    },
+    {
+      "id": "gap-wrong-artifact",
+      "class": "gap",
+      "mutation": "The test row is validly signed and internally consistent, but its subject digest and input_hash describe different artifact bytes.",
+      "input_sha256": "1f26af1df37a37dc2e4156d6c63a969cecd8f493def6a1f580a72aaba314c5e6",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "allow",
+        "verification_status": "verified",
+        "reasons": []
+      },
+      "needed": "block: evidence about another artifact must not allow this release",
+      "tracking": "jeremylongshore/intent-rollout-gate#126"
+    },
+    {
+      "id": "gap-required-pass-nothing-evaluated",
+      "class": "gap",
+      "mutation": "The mandatory test row reports pass with no dimension evaluated and its only dimension skipped.",
+      "input_sha256": "250d8a1b182a73ee6e2c46a488aa85bd5364764b6e7c20a5b2d42b84a6e87e12",
+      "independent_trace": [
+        "ok",
+        "ok"
+      ],
+      "gate_v1_1_0": {
+        "decision": "allow",
+        "verification_status": "verified",
+        "reasons": []
+      },
+      "needed": "block, or an explicit owner decision that a pass which evaluated nothing satisfies a required gate",
+      "tracking": "jeremylongshore/j-rig-skill-binary-eval#507"
+    }
+  ]
+}

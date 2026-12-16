@@ -45,6 +45,29 @@ the source commit without a separate source-repository field. The verifier
 uses read-only checkout permissions and leaves the uploaded evidence
 available under its original artifact ID.
 
+## Release binding in the Action
+
+The workflow above binds every authenticated row to the expected source
+revision in its own step, because the Action it pins predates the Action's
+binding inputs. The Action on `main` now carries the binding itself, for
+callers that invoke it directly and for this workflow once its Action pin moves
+to a release that contains the inputs:
+
+| Action input | Effect |
+| --- | --- |
+| `expected-commit-sha` | Every gate-result/v1 row must carry exactly this full commit SHA. |
+| `require-revision-binding` | `'true'`: a missing `expected-commit-sha` blocks. Set it in production release workflows. |
+| `expected-artifact-digests` | JSON object mapping exact gate IDs to the `sha256:<64 hex>` digest each must have evaluated. Each listed gate needs a row, and each of its rows must carry the digest as its subject digest and its `input_hash`. |
+| `require-artifact-binding` | `'true'`: a missing `expected-artifact-digests` blocks. |
+
+Take the expected values from the workflow context (`github.sha`), protected
+configuration or a step of the release workflow that digests the artifact it
+is about to publish. Never take them from the evidence or from a file a pull
+request controls. The [README](../README.md#bind-the-decision-to-the-release)
+lists the exact refusal reasons, and the [dogfood workflow][dogfood] shows a
+first-party caller that sets all four inputs and proves that another revision,
+another artifact and a missing expected revision each block.
+
 ## Migrate an existing caller
 
 The existing `release-gate.yml` delegates to the immutable v1.0.0 workflow,
@@ -72,3 +95,4 @@ valid signature for a stale source commit.
 [legacy]: https://github.com/jeremylongshore/intent-rollout-gate/blob/cd711f9096781655166f9867dc83784063758ca5/docs/release-gate.md
 [inventory]: ../000-docs/012a-RR-REFF-rollout-consumer-migration-inventory.json
 [test]: ../.github/workflows/release-gate-self-test.yml
+[dogfood]: ../.github/workflows/dogfood.yml

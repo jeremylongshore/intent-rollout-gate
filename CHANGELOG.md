@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
+### Added
+
+- Release binding ([#126](https://github.com/jeremylongshore/intent-rollout-gate/issues/126)). A validly signed, passing row that describes another revision or other bytes can no longer allow a release whose caller states what is being released. All four inputs are optional and default to the earlier behaviour: a caller that passes none of them gets the same decisions as before.
+  - `expected-commit-sha`: every gate-result/v1 row must carry exactly this full commit SHA.
+  - `expected-artifact-digests`: a JSON object mapping exact gate IDs to the `sha256:<64 hex>` digest each gate must have evaluated. Each listed gate needs at least one row, and each of its rows must carry the digest as both its subject digest and its `input_hash`. Unlisted gates are not artifact-bound.
+  - `require-revision-binding` and `require-artifact-binding`: when `'true'`, a missing expected value blocks. Production release workflows set them so the binding cannot be lost to an empty expression.
+  - The expected values come only from these inputs. Nothing in a row, including its `metadata`, can supply or replace them.
+  - New refusal reasons, each naming the field or input that did not match:
+    - `gate '<id>' at index <n> has commit_sha <sha>, not the expected release commit <sha> (expected-commit-sha)`
+    - `gate '<id>' at index <n> has subject digest <hex>, not the expected artifact digest <hex> (expected-artifact-digests)`
+    - `gate '<id>' at index <n> has input_hash <digest>, not the expected artifact digest <digest> (expected-artifact-digests)`
+    - `expected-artifact-digests names gate '<id>', but the evidence has no gate-result/v1 row for it`
+    - `expected-commit-sha is required by require-revision-binding, but no expected release commit was supplied`
+    - `expected-artifact-digests is required by require-artifact-binding, but no expected artifact digest was supplied`
+    - `expected-commit-sha must be a full 40-character hex commit SHA`
+    - `expected-artifact-digests must be a JSON object that maps at least one exact gate ID to a sha256:<64 hex> digest`
+- The `verification-failure-class` output names the authentication check that refused the evidence, and the block reason repeats it with the failing row index, for example `Evidence authentication or signed artifact format failed (signature-invalid at row 1)`. The decision is unchanged: every class blocks. An absent evidence file reports `artifact-missing`; a file that is present but is not a readable signed artifact set reports `artifact-format`.
+- The dogfood workflow binds its own decision to `github.sha` and to the digest of the committed `dist/index.js`, with both requirements on, and proves on the built Action that evidence for another revision, evidence for another artifact and a missing expected revision each block.
+
 ### Changed
 
 - The bundled contracts kernel `@intentsolutions/core` moves from 0.11.1 to 0.12.1. The gate-result, skill-refiner-pass and evidence-statement validators the Action calls are byte-identical in both versions. The bundle gains the kernel's new trajectory-assertion schemas, which the Action does not call. No input, output or decision changes.

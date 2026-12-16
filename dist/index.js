@@ -62024,8 +62024,23 @@ function verifyArtifactSet(bytes, trust) {
 }
 
 // src/verification/read-artifacts.ts
+function openEvidence(path) {
+  try {
+    return (0, import_node_fs2.openSync)(path, import_node_fs2.constants.O_RDONLY | import_node_fs2.constants.O_NONBLOCK);
+  } catch (err) {
+    const code2 = err.code;
+    if (code2 === "ENOENT" || code2 === "ENOTDIR")
+      throw new VerificationFailure(
+        "artifact-missing",
+        "signed artifact set does not exist",
+        null,
+        { cause: err }
+      );
+    throw err;
+  }
+}
 function readSignedArtifacts(path) {
-  const fd = (0, import_node_fs2.openSync)(path, import_node_fs2.constants.O_RDONLY | import_node_fs2.constants.O_NONBLOCK);
+  const fd = openEvidence(path);
   try {
     const stat2 = (0, import_node_fs2.fstatSync)(fd);
     if (!stat2.isFile())
@@ -62103,27 +62118,115 @@ function bundleRows(bundle) {
   }
   return null;
 }
-function validateRevisionBinding(bundle, expectedCommitSha) {
-  if (expectedCommitSha === "") return [];
+function bindingRequired(value) {
+  const normalized = value.trim().toLowerCase();
+  return normalized !== "" && normalized !== "false";
+}
+function shown(value, pattern) {
+  if (value === void 0 || value === null) return "<missing>";
+  return typeof value === "string" && pattern.test(value) ? value : "<malformed>";
+}
+function gateResultRows(bundle) {
+  const out = [];
+  for (const [index, row] of (bundleRows(bundle) ?? []).entries()) {
+    if (!isRowOfType(row, GATE_RESULT_V1_URI2)) continue;
+    const body = row.predicate;
+    const predicate = body !== null && typeof body === "object" ? body : null;
+    out.push({
+      index,
+      row,
+      predicate,
+      gateId: predicate === null ? "<unknown>" : String(predicate.gate_id)
+    });
+  }
+  return out;
+}
+function validateRevisionBinding(bundle, expectedCommitSha, required2 = false) {
+  if (expectedCommitSha === "") {
+    return required2 ? [
+      "expected-commit-sha is required by require-revision-binding, but no expected release commit was supplied"
+    ] : [];
+  }
   const expected = expectedCommitSha.toLowerCase();
   if (!/^[0-9a-f]{40}$/.test(expected)) {
     return ["expected-commit-sha must be a full 40-character hex commit SHA"];
   }
-  const rows = bundleRows(bundle) ?? [];
   const reasons = [];
-  rows.forEach((row, index) => {
-    if (row === null || typeof row !== "object" || row.predicateType !== GATE_RESULT_V1_URI2) {
-      return;
-    }
-    const predicate = row.predicate;
-    const gateId = predicate !== null && typeof predicate === "object" ? String(predicate.gate_id) : "<unknown>";
-    const commit = predicate !== null && typeof predicate === "object" ? predicate.commit_sha : void 0;
+  for (const { index, predicate, gateId } of gateResultRows(bundle)) {
+    const commit = predicate?.commit_sha;
     if (commit !== expected) {
       reasons.push(
-        `gate '${gateId}' at index ${index} was evaluated at commit ${typeof commit === "string" ? commit : "<missing>"}, not the expected release commit ${expected}`
+        `gate '${gateId}' at index ${index} has commit_sha ${typeof commit === "string" ? commit : "<missing>"}, not the expected release commit ${expected} (expected-commit-sha)`
       );
     }
-  });
+  }
+  return reasons;
+}
+var ARTIFACT_DIGEST = /^sha256:[0-9a-f]{64}$/;
+var MAX_EXPECTED_DIGESTS_BYTES = 64 * 1024;
+var EXPECTED_DIGESTS_SHAPE = "expected-artifact-digests must be a JSON object that maps at least one exact gate ID to a sha256:<64 hex> digest";
+function parseExpectedDigests(input2) {
+  if (Buffer.byteLength(input2) > MAX_EXPECTED_DIGESTS_BYTES) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(input2);
+  } catch {
+    return null;
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  const expected = /* @__PURE__ */ new Map();
+  for (const [gateId, digest] of Object.entries(parsed)) {
+    if (gateId === "" || typeof digest !== "string") return null;
+    const normalized = digest.toLowerCase();
+    if (!ARTIFACT_DIGEST.test(normalized)) return null;
+    expected.set(gateId, normalized);
+  }
+  return expected.size === 0 ? null : expected;
+}
+function validateArtifactBinding(bundle, expectedArtifactDigests, required2 = false) {
+  if (expectedArtifactDigests === "") {
+    return required2 ? [
+      "expected-artifact-digests is required by require-artifact-binding, but no expected artifact digest was supplied"
+    ] : [];
+  }
+  const expected = parseExpectedDigests(expectedArtifactDigests);
+  if (expected === null) return [EXPECTED_DIGESTS_SHAPE];
+  const reasons = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const { index, row, predicate, gateId } of gateResultRows(bundle)) {
+    const digest = expected.get(gateId);
+    if (digest === void 0) continue;
+    seen.add(gateId);
+    const subjects = Array.isArray(row.subject) ? row.subject : [];
+    const named = subjects.filter(
+      (subject) => subject !== null && typeof subject === "object" && subject.name === gateId
+    );
+    const subjectDigests = named.map(
+      (subject) => subject.digest !== null && typeof subject.digest === "object" ? subject.digest.sha256 : void 0
+    );
+    const expectedHex = digest.slice("sha256:".length);
+    if (subjectDigests.length === 0 || subjectDigests.some((value) => value !== expectedHex)) {
+      const actual = subjectDigests.find((value) => value !== expectedHex);
+      reasons.push(
+        `gate '${gateId}' at index ${index} has subject digest ${subjectDigests.length === 0 ? "<missing>" : shown(actual, /^[0-9a-f]{64}$/)}, not the expected artifact digest ${expectedHex} (expected-artifact-digests)`
+      );
+    }
+    const inputHash = predicate?.input_hash;
+    if (inputHash !== digest) {
+      reasons.push(
+        `gate '${gateId}' at index ${index} has input_hash ${shown(inputHash, ARTIFACT_DIGEST)}, not the expected artifact digest ${digest} (expected-artifact-digests)`
+      );
+    }
+  }
+  for (const gateId of expected.keys()) {
+    if (!seen.has(gateId)) {
+      reasons.push(
+        `expected-artifact-digests names gate '${gateId}', but the evidence has no gate-result/v1 row for it`
+      );
+    }
+  }
   return reasons;
 }
 function validateReportBinding(bundle, reportPath, auditManifestPath = "") {
@@ -62464,12 +62567,20 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
         `${kernelInvalid} gate-result/v1 predicate body(ies) failed kernel @intentsolutions/core GateResultV1Schema validation (advisory only; decision is unaffected)`
       );
     }
-    const revisionBindingReasons = validateRevisionBinding(
-      bundle,
-      getInput("expected-commit-sha").trim()
-    );
-    if (revisionBindingReasons.length > 0) {
-      await conclude("block", revisionBindingReasons, null, failOnBlock);
+    const releaseBindingReasons = [
+      ...validateRevisionBinding(
+        bundle,
+        getInput("expected-commit-sha").trim(),
+        bindingRequired(getInput("require-revision-binding"))
+      ),
+      ...validateArtifactBinding(
+        bundle,
+        getInput("expected-artifact-digests").trim(),
+        bindingRequired(getInput("require-artifact-binding"))
+      )
+    ];
+    if (releaseBindingReasons.length > 0) {
+      await conclude("block", releaseBindingReasons, null, failOnBlock);
       return;
     }
     const reportBindingReasons = validateReportBinding(

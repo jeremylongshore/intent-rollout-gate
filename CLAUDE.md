@@ -44,6 +44,13 @@ and subject-digest metadata before delegation. Suite reports additionally bind
 the exact audit-manifest bytes through `audit-manifest-path`. It must never interpret
 thresholds or regression algebra locally.
 
+Release binding is wiring too. `expected-commit-sha` and
+`expected-artifact-digests` hold authenticated rows to the revision and the
+artifact digests the caller states, and `require-revision-binding` /
+`require-artifact-binding` make a missing expected value a refusal. The
+expected values come only from those protected inputs, never from a row or its
+metadata. This repo's own dogfood workflow sets all four.
+
 When a required policy pattern matches a `j-rig:local:*` row, the shell also
 checks the additive `j-rig/skill-promotion/v1` producer contract: run and
 snapshot identity, selected Grader, clean thresholds, and an executed

@@ -154,6 +154,49 @@ function bundleRows(bundle: unknown): unknown[] | null {
 }
 
 /**
+ * A `require-*-binding` switch is on unless it is empty or an explicit
+ * `false`. Like `fail-on-block`, an unrecognised value fails closed: a typo
+ * turns the requirement on, never off.
+ */
+export function bindingRequired(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return normalized !== "" && normalized !== "false";
+}
+
+/** Echo an evidence value only when it has the expected shape. */
+function shown(value: unknown, pattern: RegExp): string {
+  if (value === undefined || value === null) return "<missing>";
+  return typeof value === "string" && pattern.test(value)
+    ? value
+    : "<malformed>";
+}
+
+/** gate-result/v1 rows of a bundle, each with its index and predicate body. */
+function gateResultRows(bundle: unknown): {
+  index: number;
+  row: Record<string, unknown>;
+  predicate: Record<string, unknown> | null;
+  gateId: string;
+}[] {
+  const out = [];
+  for (const [index, row] of (bundleRows(bundle) ?? []).entries()) {
+    if (!isRowOfType(row, GATE_RESULT_V1_URI)) continue;
+    const body = (row as { predicate?: unknown }).predicate;
+    const predicate =
+      body !== null && typeof body === "object"
+        ? (body as Record<string, unknown>)
+        : null;
+    out.push({
+      index,
+      row: row as Record<string, unknown>,
+      predicate,
+      gateId: predicate === null ? "<unknown>" : String(predicate.gate_id),
+    });
+  }
+  return out;
+}
+
+/**
  * Bind every gate-result/v1 row to the revision being released.
  *
  * Signature verification proves who produced a row and that its subject
@@ -162,7 +205,13 @@ function bundleRows(bundle: unknown): unknown[] | null {
  * `expected-commit-sha` is supplied (typically `${{ github.sha }}` from
  * protected workflow configuration), every gate-result/v1 row must carry
  * exactly that full 40-character commit SHA. Abbreviated row SHAs are refused
- * because they are ambiguous. Empty input keeps the unchanged decision path.
+ * because they are ambiguous. Empty input keeps the unchanged decision path,
+ * unless the caller set `require-revision-binding`: then a missing expected
+ * revision is itself a refusal, so a first-party production workflow cannot
+ * lose the binding to an empty expression.
+ *
+ * The expected value comes only from the caller's input. Nothing a row says
+ * about itself, in its predicate or its metadata, can supply or replace it.
  *
  * Like report binding, this is invocation-context wiring, not rollout algebra:
  * the expected revision is a property of the run, so it does not belong in the
@@ -171,39 +220,143 @@ function bundleRows(bundle: unknown): unknown[] | null {
 export function validateRevisionBinding(
   bundle: unknown,
   expectedCommitSha: string,
+  required = false,
 ): string[] {
-  if (expectedCommitSha === "") return [];
+  if (expectedCommitSha === "") {
+    return required
+      ? [
+          "expected-commit-sha is required by require-revision-binding, but no expected release commit was supplied",
+        ]
+      : [];
+  }
   const expected = expectedCommitSha.toLowerCase();
   if (!/^[0-9a-f]{40}$/.test(expected)) {
     return ["expected-commit-sha must be a full 40-character hex commit SHA"];
   }
-  const rows = bundleRows(bundle) ?? [];
   const reasons: string[] = [];
-  rows.forEach((row, index) => {
-    if (
-      row === null ||
-      typeof row !== "object" ||
-      (row as { predicateType?: unknown }).predicateType !== GATE_RESULT_V1_URI
-    ) {
-      return;
-    }
-    const predicate = (row as { predicate?: unknown }).predicate;
-    const gateId =
-      predicate !== null && typeof predicate === "object"
-        ? String((predicate as { gate_id?: unknown }).gate_id)
-        : "<unknown>";
-    const commit =
-      predicate !== null && typeof predicate === "object"
-        ? (predicate as { commit_sha?: unknown }).commit_sha
-        : undefined;
+  for (const { index, predicate, gateId } of gateResultRows(bundle)) {
+    const commit = predicate?.commit_sha;
     if (commit !== expected) {
       reasons.push(
-        `gate '${gateId}' at index ${index} was evaluated at commit ` +
+        `gate '${gateId}' at index ${index} has commit_sha ` +
           `${typeof commit === "string" ? commit : "<missing>"}, not the ` +
-          `expected release commit ${expected}`,
+          `expected release commit ${expected} (expected-commit-sha)`,
       );
     }
-  });
+  }
+  return reasons;
+}
+
+const ARTIFACT_DIGEST = /^sha256:[0-9a-f]{64}$/;
+const MAX_EXPECTED_DIGESTS_BYTES = 64 * 1024;
+const EXPECTED_DIGESTS_SHAPE =
+  "expected-artifact-digests must be a JSON object that maps at least one " +
+  "exact gate ID to a sha256:<64 hex> digest";
+
+/** Parse the protected `expected-artifact-digests` input; null when invalid. */
+function parseExpectedDigests(input: string): Map<string, string> | null {
+  if (Buffer.byteLength(input) > MAX_EXPECTED_DIGESTS_BYTES) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(input) as unknown;
+  } catch {
+    return null;
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  const expected = new Map<string, string>();
+  for (const [gateId, digest] of Object.entries(parsed)) {
+    if (gateId === "" || typeof digest !== "string") return null;
+    const normalized = digest.toLowerCase();
+    if (!ARTIFACT_DIGEST.test(normalized)) return null;
+    expected.set(gateId, normalized);
+  }
+  return expected.size === 0 ? null : expected;
+}
+
+/**
+ * Bind named gates to the artifact being released.
+ *
+ * Each gate hashes what it evaluated (`input_hash`, repeated as the subject
+ * digest), and different gates evaluate different bytes: a package, a report,
+ * a source tree. There is therefore no single release digest to hold every row
+ * to. `expected-artifact-digests` is a JSON object from protected workflow
+ * configuration that maps exact gate IDs to the sha256 digest that gate must
+ * have evaluated, for example the digest of the package being published.
+ *
+ * For every listed gate: at least one row must be present, and each of its
+ * rows must carry that digest both as the subject digest and as `input_hash`.
+ * A passing, validly signed row about other bytes is refused, with a reason
+ * naming the field. Gates that are not listed are not artifact-bound. Empty
+ * input keeps the unchanged decision path, unless the caller set
+ * `require-artifact-binding`.
+ *
+ * The expected digests come only from the caller's input, never from a row.
+ * This is invocation-context wiring, not rollout algebra.
+ */
+export function validateArtifactBinding(
+  bundle: unknown,
+  expectedArtifactDigests: string,
+  required = false,
+): string[] {
+  if (expectedArtifactDigests === "") {
+    return required
+      ? [
+          "expected-artifact-digests is required by require-artifact-binding, but no expected artifact digest was supplied",
+        ]
+      : [];
+  }
+  const expected = parseExpectedDigests(expectedArtifactDigests);
+  if (expected === null) return [EXPECTED_DIGESTS_SHAPE];
+
+  const reasons: string[] = [];
+  const seen = new Set<string>();
+  for (const { index, row, predicate, gateId } of gateResultRows(bundle)) {
+    const digest = expected.get(gateId);
+    if (digest === undefined) continue;
+    seen.add(gateId);
+    const subjects = Array.isArray(row.subject) ? row.subject : [];
+    const named = subjects.filter(
+      (subject: unknown) =>
+        subject !== null &&
+        typeof subject === "object" &&
+        (subject as { name?: unknown }).name === gateId,
+    ) as { digest?: unknown }[];
+    const subjectDigests = named.map((subject) =>
+      subject.digest !== null && typeof subject.digest === "object"
+        ? (subject.digest as { sha256?: unknown }).sha256
+        : undefined,
+    );
+    const expectedHex = digest.slice("sha256:".length);
+    if (
+      subjectDigests.length === 0 ||
+      subjectDigests.some((value) => value !== expectedHex)
+    ) {
+      const actual = subjectDigests.find((value) => value !== expectedHex);
+      reasons.push(
+        `gate '${gateId}' at index ${index} has subject digest ` +
+          `${subjectDigests.length === 0 ? "<missing>" : shown(actual, /^[0-9a-f]{64}$/)}, ` +
+          `not the expected artifact digest ${expectedHex} (expected-artifact-digests)`,
+      );
+    }
+    const inputHash = predicate?.input_hash;
+    if (inputHash !== digest) {
+      reasons.push(
+        `gate '${gateId}' at index ${index} has input_hash ` +
+          `${shown(inputHash, ARTIFACT_DIGEST)}, not the expected artifact ` +
+          `digest ${digest} (expected-artifact-digests)`,
+      );
+    }
+  }
+  for (const gateId of expected.keys()) {
+    if (!seen.has(gateId)) {
+      reasons.push(
+        `expected-artifact-digests names gate '${gateId}', but the evidence ` +
+          `has no gate-result/v1 row for it`,
+      );
+    }
+  }
   return reasons;
 }
 
@@ -758,12 +911,22 @@ async function execute(
       );
     }
 
-    const revisionBindingReasons = validateRevisionBinding(
-      bundle,
-      core.getInput("expected-commit-sha").trim(),
-    );
-    if (revisionBindingReasons.length > 0) {
-      await conclude("block", revisionBindingReasons, null, failOnBlock);
+    // Release binding: the expected revision and artifact digests come only
+    // from these protected inputs, never from the evidence being judged.
+    const releaseBindingReasons = [
+      ...validateRevisionBinding(
+        bundle,
+        core.getInput("expected-commit-sha").trim(),
+        bindingRequired(core.getInput("require-revision-binding")),
+      ),
+      ...validateArtifactBinding(
+        bundle,
+        core.getInput("expected-artifact-digests").trim(),
+        bindingRequired(core.getInput("require-artifact-binding")),
+      ),
+    ];
+    if (releaseBindingReasons.length > 0) {
+      await conclude("block", releaseBindingReasons, null, failOnBlock);
       return;
     }
 
