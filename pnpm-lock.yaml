@@ -42,8 +42,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@intentsolutions/audit-harness':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^3.1.0
+        version: 3.1.0
       '@sigstore/core':
         specifier: 4.0.2
         version: 4.0.2
@@ -276,8 +276,8 @@ packages:
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  '@intentsolutions/audit-harness@2.0.0':
-    resolution: {integrity: sha512-ymwceocbLWQMIulXf28L3YRHJqPda3kvKsnNqmzjlSwOSPxhw27SzPiniDgwsry5UeLahG74opW/Y1hFsqEsNw==}
+  '@intentsolutions/audit-harness@3.1.0':
+    resolution: {integrity: sha512-Hhu5PRW1/oVfT7EHvPpKpkYN5MZ+OvyxiVGPrfdIUI+75MbG9MGESYyCMLkXt5kqz8Ka5vFgm9RwXk866buZjA==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -1385,7 +1385,7 @@ snapshots:
 
   '@gar/promise-retry@1.0.3': {}
 
-  '@intentsolutions/audit-harness@2.0.0': {}
+  '@intentsolutions/audit-harness@3.1.0': {}
 
   '@intentsolutions/core@0.12.1':
     dependencies:

@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # The Node types track the oldest Node line the Action supports (22, see
+      # package.json engines), so code that typechecks also runs there. Majors
+      # above that are declined; minor and patch updates still arrive.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
