@@ -244,6 +244,7 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | `verification-policy-json` | yes | — | Trusted incoming key or exact OIDC identity configuration, at most 64 KiB; missing/invalid trust blocks. |
 | `report-path` | no | `''` | Optional exact J-Rig `unified-report/v1` or `suite-report/v1` JSON projection. When set, one passing `audit-harness:ci:report-lineage` row must match its bytes, subject digest, Grader identity, Run counts, sample-balance metadata, and schema. |
 | `audit-manifest-path` | no | `''` | Required with `suite-report/v1` when `report-path` is set; binds the exact J-Rig audit-manifest bytes used by `report-lineage`. Invalid without `report-path` or with `unified-report/v1`. |
+| `expected-commit-sha` | no | `''` | Full 40-character commit SHA of the release being decided, normally `${{ github.sha }}` from protected workflow configuration. When set, every gate-result/v1 row must carry exactly this `commit_sha`; a row for another or an abbreviated revision blocks. Empty keeps the previous behaviour, which does not bind evidence to a revision. |
 | `policy-path` | one of | `''` | Path to the rollout policy JSON document. Exactly one of `policy-path` / `policy-json` is required. |
 | `policy-json` | one of | `''` | Inline rollout policy JSON string. Exactly one of `policy-path` / `policy-json` is required. |
 | `fail-on-block` | no | `'true'` | `'true'`: a block decision fails the job. `'false'`: report-only. Anything other than an explicit `'false'` fails on block (fail closed). |
@@ -258,6 +259,7 @@ validity dates and explicit inclusion requirement. No private signing key is nee
 | Output | Purpose |
 | --- | --- |
 | `verification-transparency` | `all-inclusion` when every authenticated row has verified inclusion; `contains-private-unanchored` when at least one row is privately signed without inclusion; `not-verified` before authentication. Also shown in the summary; independent of the verdict. |
+| `verification-failure-class` | Set only when `verification-status` is `failed`: `trust-configuration`, `artifact-format`, `signature-missing`, `untrusted-signer`, `signature-invalid`, `statement-unsupported`, `predicate-invalid`, `subject-binding`, `transparency` or `unclassified`. The block reason repeats it with the failing row index. Every class blocks; the class says which check refused the evidence and carries no key, certificate, path or identity detail. With a keyed signer, a payload edited after signing and a signature by another key under the trusted hint are both `signature-invalid`. |
 | `verification-status` | `verified` after every row authenticates; `failed` on trust/authentication/format failure; `not-verified` if earlier wiring validation stops execution. Independent of the policy verdict and report-only exit knobs. |
 | `decision` | `allow` or `block`, verbatim from `@intentsolutions/rollout-gate` (`allow` ≙ ship, `block` ≙ no-ship in the pre-implementation vocabulary; `not-implemented` is retired). |
 | `reasons` | JSON array string of every blocking reason — empty array exactly when `decision` is `allow`. |

@@ -266,7 +266,9 @@ jobs:
           cache: pnpm
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.5.2
 
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
@@ -330,7 +332,9 @@ jobs:
     permissions: {}
     timeout-minutes: 10
     steps:
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.5.2
       - uses: actions/download-artifact@v8
         with:
           name: dist
@@ -364,7 +368,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.build.outputs.tag }}
         run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.5.2
       - uses: actions/download-artifact@v8
         with:
           name: dist

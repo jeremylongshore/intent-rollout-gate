@@ -47,6 +47,16 @@ inputs:
       invalid without report-path and is not accepted for unified-report/v1.
     required: false
     default: ''
+  expected-commit-sha:
+    description: >-
+      Optional full 40-character commit SHA of the release being decided,
+      normally the workflow's github.sha context value, supplied from protected workflow
+      configuration. When set, every gate-result/v1 row must carry exactly this
+      commit_sha; a row for another or an abbreviated revision blocks. Empty
+      (the default) keeps the previous behaviour, which does not bind evidence
+      to a revision.
+    required: false
+    default: ''
   policy-path:
     description: >-
       Path to the rollout policy JSON document ({"required_gates":[...],
@@ -112,6 +122,13 @@ inputs:
 outputs:
   verification-transparency:
     description: "all-inclusion, contains-private-unanchored, or not-verified; independent of rollout verdict."
+  verification-failure-class:
+    description: >-
+      Set only when evidence authentication fails: trust-configuration,
+      artifact-format, signature-missing, untrusted-signer, signature-invalid,
+      statement-unsupported, predicate-invalid, subject-binding, transparency or
+      unclassified. The reason also names the failing row index. Every class
+      blocks; the class only says which check refused the evidence.
   verification-status:
     description: >-
       verified only after every signed row authenticates; failed on trust,
