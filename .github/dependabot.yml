@@ -10,3 +10,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # release-gate.yml is a compatibility wrapper. It delegates to its own
+      # v1.0.0 implementation by commit, and that pin is deliberate. Every later
+      # tag holds the wrapper again, so a bump points the wrapper at a copy of
+      # itself and adds a nesting level without changing what runs.
+      - dependency-name: "jeremylongshore/intent-rollout-gate/.github/workflows/release-gate.yml"
