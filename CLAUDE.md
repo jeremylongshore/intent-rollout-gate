@@ -74,49 +74,27 @@ These are **non-negotiable constraints**, not stylistic preferences. Every imple
 
 ## Testing SOP
 
-Per the global Intent Solutions Testing SOP, this repo installs [`@intentsolutions/audit-harness`](https://github.com/jeremylongshore/audit-harness) as a dev dependency (the runtime is locked to TypeScript per DR-002). The harness is invoked from `.github/workflows/ci.yml` and from any `.husky/pre-commit` hook. Enforcement travels with the code—never reference `~/.claude/` paths.
+Per the global Intent Solutions Testing SOP, this repo installs [`@intentsolutions/audit-harness`](https://github.com/jeremylongshore/audit-harness) as a dev dependency (the runtime is locked to TypeScript per DR-002). CI runs it from `.github/workflows/ci.yml` (`pnpm exec audit-harness verify`). The repo ships no git pre-commit hook (no husky or lefthook config), so run `pnpm exec audit-harness verify` yourself before you push a change under harness scope. Enforcement travels with the code—never reference `~/.claude/` paths.
 
-## AI code review — BOTH REVIEWERS ARE DARK (do not wait for one)
+## AI code review — none active, CI is the merge gate
 
-**As of 2026-07-22 no AI reviewer runs on this repo.** Verified by surveying the
-last four PRs across all six Intent Eval Platform repos: `gemini-code-assist`
-now posts only a sunset notice, and `greptile` has zero activity anywhere.
+The required CI checks are the only merge gate. Never block a merge waiting for an AI review.
 
-- **Gemini Code Assist** — **SUNSET, permanently.** The consumer version on
-  GitHub has ceased all review activity; the bot says so verbatim on live PRs.
-  `.gemini/config.yaml` + `.gemini/styleguide.md` are retained but INERT. This
-  is a vendor decision — it is not a quota that resets and it is not coming back.
-- **Greptile** (`.greptile/config.json` + `rules.md` + `files.json`) — configured
-  to the platform-unified schema (`strictness: 3`, `commentTypes:
-["logic","syntax"]`, `statusCheck: false`, a universal `no-gate-weakening`
-  rule, plus this repo's scoped invariant rules) but **not observed reviewing
-  any PR**. The config stays so the App works if it is reinstalled; do not treat
-  it as an expected reviewer today.
+- **MiniMax code review is retired** (owner decision, 2026-12-10). Its workflow
+  (`.github/workflows/minimax-review.yml`) was deleted from this repo, and no MiniMax
+  comments or checks appear on pull requests. The leftover repo variable
+  `ENABLE_MINIMAX_REVIEW=false` does nothing. Do not add a MiniMax review lane back
+  without a new owner decision.
+- **Greptile**: the `.greptile/` config (`config.json`, `rules.md`, `files.json`) is kept so
+  the App works if it is installed. It is not observed reviewing; read its review if one
+  appears.
+- **Gemini Code Assist** is sunset. `.gemini/` configs are kept but inert.
 
-**Operationally: never block a merge waiting for an AI review.** Check whether
-one arrived, read it if so, and otherwise proceed on CI. The deterministic merge gate is this repo's own CI (typecheck + vitest + the dist-sync job) plus CodeQL. That was
-always the required gate; it is now the only one. Installing or uninstalling the
-GitHub Apps is an admin (UI) action — the in-repo config here does not do it.
-
-**Replacement (decided 2026-07-22, not yet activated):** stand up the advisory
-lane we already run on the marketplace repo —
-`claude-code-plugins/.github/workflows/minimax-review.yml`. The action is
-[`tarmojussila/minimax-code-review`](https://github.com/tarmojussila/minimax-code-review)
-(the upstream mechanism), consumed via our own fork
-`jeremylongshore/minimax-code-review` **pinned to an immutable SHA** — the right
-supply-chain posture for a small single-maintainer action: we do not auto-track
-upstream. It is fork-safe by construction (`pull_request`, not
-`pull_request_target`, plus a same-repo guard, so a forked PR never receives the
-API key) and kill-switched by repo variable.
-
-**Do not copy CCPI's prompts.** The mechanism is generic; the value is prompts
-grounded in the consuming repo's own invariants — CCPI's three lanes are written
-against its validators and its A-grade bar and would be noise here. For this
-repo the reviewer should be pointed at decision-logic integrity — that the Action stays a thin shell delegating to `@intentsolutions/rollout-gate`, plus committed-`dist/` sync.
-
-Activation needs owner secret actions: repo secret `MINIMAX_API_KEY` + repo
-variable `ENABLE_MINIMAX_REVIEW=true` (+ `MINIMAX_MODEL`). Until then this repo
-is CI-only, deliberately.
+Branch protection on `main` requires these checks: `Typecheck + tests + dist-sync`,
+`Smoke — run the action against fixtures`, `Lint action.yml`, `actionlint`,
+`markdownlint-cli2`, `lychee`, `typos`. Maintainers merge with the `safe-merge` guard
+(`safe-merge jeremylongshore/intent-rollout-gate <PR> --squash`), which refuses unless every
+required check passed on the exact head commit. Do not merge with `gh pr merge`.
 
 ## Beads workflow
 
@@ -127,16 +105,17 @@ longer opens its former `IRG` member database; its `issues.jsonl`, backups, and
 Git history remain recovery artifacts. Verify with `bd where` and `bd info`,
 use `bd-sync` for bead↔GitHub↔Plane changes, and do not run `bd init` here.
 
-Workflow once initialized:
+Workflow:
 
 ```bash
-bd update <id> --status in_progress    # claim work
+bd update <id> --claim                 # claim work
 # … do the work …
-bd close <id> --reason "evidence"      # close with substantive evidence (commit SHA, test output, decision-doc link)
-bd sync                                # push to remote
+bd-sync close <id> -r "evidence"       # close with substantive evidence (commit SHA, test output, decision-doc link)
 ```
 
-> The auto-injected "Beads Issue Tracker / Session Completion" block below is generic boilerplate. For IEP, state changes mirror via `bd-sync close`/`bd-sync note` (three-layer bead↔GH↔Plane), NOT raw `bd close` or `bd dolt push`. See the umbrella `~/000-projects/intent-eval-platform/CLAUDE.md` § "Three-layer mirror".
+`bd sync` is the retired pre-Dolt command; do not use it.
+
+> The auto-injected "Beads Issue Tracker / Session Completion" block below is generic boilerplate. For IEP, state changes mirror via `bd-sync close`/`bd-sync note` (three-layer bead↔GH↔Plane), NOT raw `bd close` or `bd dolt push`. See the umbrella `~/000-projects/intent-eval-platform/CLAUDE.md` § "Task tracking".
 
 ## Conventions
 
