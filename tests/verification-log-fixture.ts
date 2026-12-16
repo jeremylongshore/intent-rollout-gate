@@ -1,4 +1,9 @@
-import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  sign,
+  X509Certificate as NodeX509Certificate,
+} from "node:crypto";
 import { bundleToJSON, toDSSEBundle } from "@sigstore/bundle";
 import { dsse, X509Certificate } from "@sigstore/core";
 import { initializeCA, initializeCTLog, initializeTLog } from "@sigstore/mock";
@@ -23,6 +28,8 @@ export async function loggedFixture(
     certificateIdentity?: string;
     logTimeOffsetMs?: number;
     logCount?: number;
+    /** What the synthetic log records as the key it checked the signature with. */
+    logVerifier?: "signer" | "foreign" | "missing";
   } = {},
 ) {
   const now = new Date(Math.floor(Date.now() / 1000) * 1000);
@@ -89,6 +96,17 @@ export async function loggedFixture(
     signature,
     ...(certificate ? { certificate } : { keyHint: "synthetic-key" }),
   });
+  // A real log records the key or certificate it checked the signature with.
+  const recorded =
+    options.logVerifier === "foreign"
+      ? keyPair().publicKey.export({ type: "spki", format: "pem" })
+      : certificate
+        ? new NodeX509Certificate(certificate).toString()
+        : signer.publicKey.export({ type: "spki", format: "pem" });
+  const verifier =
+    options.logVerifier === "missing"
+      ? undefined
+      : Buffer.from(recorded).toString("base64");
   for (let index = 0; index < (options.logCount ?? 1); index++) {
     const logKeys = keyPair();
     const url = index === 0 ? LOG_URL : `https://offline-log-${index}.invalid`;
@@ -104,7 +122,12 @@ export async function loggedFixture(
       apiVersion: "0.0.1",
       kind: "dsse",
       spec: {
-        signatures: [{ signature: signature.toString("base64") }],
+        signatures: [
+          {
+            signature: signature.toString("base64"),
+            ...(verifier ? { verifier } : {}),
+          },
+        ],
         payloadHash: {
           algorithm: "sha256",
           value: createHash("sha256").update(payload).digest("hex"),

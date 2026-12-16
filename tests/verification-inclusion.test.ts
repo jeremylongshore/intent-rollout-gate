@@ -13,6 +13,23 @@ describe("real offline inclusion and keyless verification", () => {
     },
   );
 
+  it.each([
+    [false, "missing"],
+    [false, "foreign"],
+    [true, "missing"],
+    [true, "foreign"],
+  ] as const)(
+    "rejects a log entry that does not record the signing key (keyless=%s, verifier=%s)",
+    async (keyless, logVerifier) => {
+      // Signature, checkpoint and Merkle proof are all genuine; only the key
+      // the log says it verified differs from the key that signed the evidence.
+      const fixture = await loggedFixture({ keyless, logVerifier });
+      expect(() => verifyRow(fixture.json(), fixture.trust)).toThrow(
+        "key mismatch",
+      );
+    },
+  );
+
   it.each(["issuer", "identity"] as const)(
     "rejects the wrong externally configured %s",
     async (field) => {
