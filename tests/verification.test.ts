@@ -153,12 +153,24 @@ describe("offline signed row boundary", () => {
     ).toThrow();
   });
 
-  it("rejects a correctly signed unsupported predicate URI", () => {
+  it("keeps a correctly signed Statement of another predicate type as signed, uninterpreted", () => {
     const value = {
       ...statement(),
       predicateType: "https://invalid.example/unsupported",
     };
     const fixture = signedFixture(value);
+    expect(
+      verifyRow(JSON.stringify(fixture.bundle), fixture.trust).statement,
+    ).toEqual(value);
+  });
+
+  it.each([
+    ["a missing predicate type", { predicateType: undefined }],
+    ["an empty predicate type", { predicateType: "" }],
+    ["a non-string predicate type", { predicateType: 7 }],
+    ["another Statement type", { _type: "https://invalid.example/v0" }],
+  ])("rejects a correctly signed payload with %s", (_name, change) => {
+    const fixture = signedFixture({ ...statement(), ...change });
     expect(() =>
       verifyRow(JSON.stringify(fixture.bundle), fixture.trust),
     ).toThrow("unsupported evidence statement");

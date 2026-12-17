@@ -32,12 +32,19 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    at `bundle-path`, using externally trusted `verification-policy-json`.
    Sigstore verifies signatures, certificate identities and claimed inclusion proofs;
    invalid or unsigned evidence blocks before decision or advisory processing.
-   Each authenticated gate-result/v1 predicate is then read with the kernel
-   reader schema from `@intentsolutions/core`. Every field this kernel version
-   defines is enforced, and a violation blocks as `predicate-invalid`. A field
-   added by a later kernel revision does not fail the row: it is dropped, so
-   neither the binding checks nor the delegated decision ever see it, and it
-   can carry no authority.
+   Each authenticated row is then read on its own with the kernel per-row
+   readers from `@intentsolutions/core` (`readGateResultV1Row`,
+   `readEvidenceBundlePayload`). Every field this kernel version defines is
+   enforced, and a malformed gate-result/v1 row blocks as `predicate-invalid`.
+   A field added by a later kernel revision does not fail the row: it is
+   dropped, so neither the binding checks nor the delegated decision ever see
+   it, and it can carry no authority. A row whose closed member
+   (`gate_decision`, `advisory_severity`, `replay_fidelity_level` or
+   `coverage_detail[].status`) holds a value this kernel does not know, and a
+   Statement of another predicate type, are reported by row index and member
+   path. Such a row is not covered and never counts toward ship: it is removed
+   before the binding checks and the delegated decision, the other rows are
+   still evaluated, and the run blocks.
 2. **Resolves the rollout policy** from exactly one of `policy-path` (a JSON
    file) or `policy-json` (an inline JSON string). Both or neither → block.
 3. **Optionally binds the decision to the release being decided.** With

@@ -59570,7 +59570,7 @@ function patternToRegex(pattern) {
   return new RegExp(`^${escaped}$`);
 }
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/entities/TrajectoryAssertion.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/entities/TrajectoryAssertion.js
 var TRAJECTORY_ASSERTION_CLASSES = [
   "tool-called",
   "tool-not-called",
@@ -59579,7 +59579,7 @@ var TRAJECTORY_ASSERTION_CLASSES = [
   "file-matches-sha-in"
 ];
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/entities/EvalSpec.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/entities/EvalSpec.js
 var ASSERTION_CLASSES = [
   "output-equals",
   "output-contains",
@@ -59590,16 +59590,16 @@ var ASSERTION_CLASSES = [
   ...TRAJECTORY_ASSERTION_CLASSES
 ];
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/predicates/human-review-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/predicates/human-review-v1.js
 var HUMAN_REVIEW_V1_URI = "https://evals.intentsolutions.io/human-review/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/predicates/skill-refiner-pass-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/predicates/skill-refiner-pass-v1.js
 var SKILL_REFINER_PASS_V1_URI = "https://evals.intentsolutions.io/skill-refiner-pass/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/predicates/gate-result-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/predicates/gate-result-v1.js
 var GATE_RESULT_V1_URI2 = "https://evals.intentsolutions.io/gate-result/v1";
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/_primitives.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/_primitives.js
 var Uuidv7Schema2 = external_exports.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, "Must be a UUIDv7 (RFC 9562) \u2014 version nibble = 7, variant = 10xx").brand();
 var Sha256Schema3 = external_exports.string().regex(/^[a-f0-9]{64}$/, "Must be 64 lowercase hex chars").brand();
 var Sha256PrefixedSchema2 = external_exports.string().regex(/^sha256:[a-f0-9]{64}$/, "Must be sha256: + 64 lowercase hex chars per Blueprint B \xA7 7.4").brand();
@@ -59620,7 +59620,7 @@ var CoverageSchema2 = external_exports.object({
   dimensions_skipped: external_exports.array(external_exports.string())
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/trajectory-assertion.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/trajectory-assertion.js
 var nonempty2 = external_exports.string().min(1);
 var toolMatcherShape2 = { tool: nonempty2, input_contains: nonempty2.optional() };
 function omitUndefined2(value) {
@@ -59666,7 +59666,7 @@ var TrajectoryAssertionSchema2 = external_exports.discriminatedUnion("class", [
   }).strict()
 ]).transform(omitUndefined2);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/eval-spec.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/eval-spec.js
 var ScoringAggregationRuleSchema2 = external_exports.enum(["majority", "unanimous", "weighted"]);
 var ScoringWeightDimensionSchema2 = external_exports.enum(["matcher", "mm-class", "judge"]);
 var ScoringWeightSchema2 = external_exports.object({
@@ -59752,7 +59752,7 @@ var EvalSpecSchema2 = external_exports.object({
   tenant_id: Uuidv7Schema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/eval-run.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/eval-run.js
 var EvalRunStateSchema = external_exports.enum([
   "queued",
   "running",
@@ -59797,7 +59797,7 @@ var EvalRunSchema = external_exports.object({
   tenant_id: Uuidv7Schema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/matcher-map.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/matcher-map.js
 var StructuralOpSchema = external_exports.enum([
   "exists",
   "absent",
@@ -59866,7 +59866,7 @@ var MatcherMapSchema = external_exports.object({
   created_by: ActorIdentitySchema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-bundle.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-bundle.js
 var SigningModeSchema2 = external_exports.enum([
   "sigstore_staging",
   "rekor_production",
@@ -59897,7 +59897,7 @@ var EvidenceBundleSchema2 = external_exports.object({
   pre_registration_hash: Sha256PrefixedSchema2.nullable().optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/gate-result-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/gate-result-v1.js
 var GateDecisionSchema2 = external_exports.enum(["pass", "fail", "advisory", "error"]);
 var AdvisorySeveritySchema2 = external_exports.enum(["info", "warn", "error"]);
 var ReplayFidelityLevelSchema2 = external_exports.enum(["RF-0", "RF-1", "RF-2", "RF-3", "RF-4"]);
@@ -59967,8 +59967,55 @@ var GateResultV1ReaderSchema2 = external_exports.object({
   coverage_detail: external_exports.array(external_exports.object(CoverageDimensionDetailSchema2.shape)).optional()
 }).superRefine(checkGateResultV1Invariants2);
 var GATE_RESULT_V1_URI3 = "https://evals.intentsolutions.io/gate-result/v1";
+var GateResultV1OpenValuesSchema = external_exports.object({
+  ...gateResultV1Shape2,
+  gate_decision: external_exports.string(),
+  advisory_severity: external_exports.string().optional(),
+  replay_fidelity_level: external_exports.string().optional(),
+  coverage: external_exports.object(CoverageSchema2.shape),
+  coverage_detail: external_exports.array(external_exports.object({ ...CoverageDimensionDetailSchema2.shape, status: external_exports.string() })).optional()
+});
+function malformed(error63) {
+  return {
+    status: "malformed",
+    findings: error63.issues.map((issue3) => ({
+      rule: "MALFORMED",
+      path: issue3.path.filter((p) => typeof p !== "symbol"),
+      message: issue3.message
+    }))
+  };
+}
+function readGateResultV1Row(input2) {
+  const open3 = GateResultV1OpenValuesSchema.safeParse(input2);
+  if (!open3.success)
+    return malformed(open3.error);
+  const unknown2 = [];
+  const check2 = (known, value, path) => {
+    if (value !== void 0 && !known.includes(value)) {
+      unknown2.push({
+        rule: "UNKNOWN_VALUE",
+        path,
+        message: `"${value}" is not a value this reader knows. The row is kept and is not valid.`
+      });
+    }
+  };
+  check2(GateDecisionSchema2.options, open3.data.gate_decision, ["gate_decision"]);
+  check2(AdvisorySeveritySchema2.options, open3.data.advisory_severity, ["advisory_severity"]);
+  check2(ReplayFidelityLevelSchema2.options, open3.data.replay_fidelity_level, [
+    "replay_fidelity_level"
+  ]);
+  open3.data.coverage_detail?.forEach((detail, i) => {
+    check2(CoverageDimensionStatusSchema2.options, detail.status, ["coverage_detail", i, "status"]);
+  });
+  if (unknown2.length > 0)
+    return { status: "not_valid", findings: unknown2 };
+  const row = GateResultV1ReaderSchema2.safeParse(input2);
+  if (!row.success)
+    return malformed(row.error);
+  return { status: "valid", row: row.data, findings: [] };
+}
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-statement.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-statement.js
 var IN_TOTO_STATEMENT_V1_TYPE2 = "https://in-toto.io/Statement/v1";
 var SHA256_PREFIX_LEN2 = "sha256:".length;
 function checkEvidenceStatementInvariants2(data, ctx) {
@@ -60008,8 +60055,60 @@ var EvidenceStatementReaderSchema3 = external_exports.object({
 }).strict().superRefine(checkEvidenceStatementInvariants2);
 var EvidenceBundlePayloadSchema2 = external_exports.array(EvidenceStatementSchema3);
 var EvidenceBundlePayloadReaderSchema2 = external_exports.array(EvidenceStatementReaderSchema3);
+var StatementEnvelopeSchema = external_exports.object({
+  _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE2),
+  subject: external_exports.array(InTotoSubjectSchema2).min(1),
+  predicateType: external_exports.string(),
+  predicate: external_exports.unknown(),
+  extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
+function malformedStatement(index, error63) {
+  return {
+    index,
+    status: "malformed",
+    findings: error63.issues.map((issue3) => ({
+      rule: "MALFORMED",
+      path: issue3.path.filter((p) => typeof p !== "symbol"),
+      message: issue3.message
+    }))
+  };
+}
+function readStatement(input2, index) {
+  const envelope = StatementEnvelopeSchema.safeParse(input2);
+  if (!envelope.success)
+    return malformedStatement(index, envelope.error);
+  const predicateType = envelope.data.predicateType;
+  if (predicateType !== GATE_RESULT_V1_URI3) {
+    return { index, status: "other_predicate", predicate_type: predicateType, findings: [] };
+  }
+  const row = readGateResultV1Row(envelope.data.predicate);
+  if (row.status !== "valid") {
+    return {
+      index,
+      status: row.status,
+      predicate_type: predicateType,
+      findings: row.findings.map((f) => ({ ...f, path: ["predicate", ...f.path] }))
+    };
+  }
+  const statement = EvidenceStatementReaderSchema3.safeParse(input2);
+  if (!statement.success) {
+    return { ...malformedStatement(index, statement.error), predicate_type: predicateType };
+  }
+  return {
+    index,
+    status: "valid",
+    predicate_type: predicateType,
+    statement: statement.data,
+    findings: []
+  };
+}
+function readEvidenceBundlePayload(input2) {
+  if (!Array.isArray(input2))
+    return { status: "malformed", rows: [] };
+  return { status: "read", rows: input2.map((row, index) => readStatement(row, index)) };
+}
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/judge-decision.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/judge-decision.js
 var JudgeVerdictSchema = external_exports.enum(["PASS", "FAIL", "ADVISORY", "NOT_APPLICABLE", "ERROR"]);
 var VerdictSourceSchema = external_exports.enum([
   "deterministic",
@@ -60036,7 +60135,7 @@ var JudgeDecisionSchema = external_exports.object({
   cost_record_ref: Uuidv7Schema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/runtime-receipt.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/runtime-receipt.js
 var EvalRunTerminalStateSchema = external_exports.enum([
   "archived",
   "skipped_due_to_gate",
@@ -60066,7 +60165,7 @@ var RuntimeReceiptSchema = external_exports.object({
   cost_record_id: Uuidv7Schema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/regression-pack.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/regression-pack.js
 var RegressionPackStateSchema = external_exports.enum(["draft", "committed", "superseded"]);
 var MatcherOutcomeRowSchema = external_exports.object({
   pass: external_exports.number().int().nonnegative(),
@@ -60098,7 +60197,7 @@ var RegressionPackSchema = external_exports.object({
   content_hash: Sha256Schema3
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/rollout-gate.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/rollout-gate.js
 var RolloutGateDecisionSchema = external_exports.enum(["ship", "no_ship", "advisory", "error"]);
 var RolloutGateSchema = external_exports.object({
   id: Uuidv7Schema2,
@@ -60115,7 +60214,7 @@ var RolloutGateSchema = external_exports.object({
   rekor_log_index: external_exports.number().int().nonnegative().nullable()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-snapshot.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-snapshot.js
 var SkillSnapshotSchema = external_exports.object({
   id: Uuidv7Schema2,
   skill_id: KebabSlugSchema2,
@@ -60132,7 +60231,7 @@ var SkillSnapshotSchema = external_exports.object({
   tenant_id: Uuidv7Schema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-version.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-version.js
 var SkillVersionKindSchema = external_exports.enum(["edit", "revert", "restore"]);
 var SkillVersionSigningStatusSchema = external_exports.enum([
   "sigstore_staging",
@@ -60227,7 +60326,7 @@ var SkillVersionSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/human-review.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/human-review.js
 var HumanReviewSchema = external_exports.object({
   id: Uuidv7Schema2,
   /** FK → EvalRun.id (required). */
@@ -60283,7 +60382,7 @@ var HumanReviewSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/session-trace.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/session-trace.js
 var SessionTraceSchema = external_exports.object({
   id: Uuidv7Schema2,
   eval_run_id: Uuidv7Schema2,
@@ -60297,7 +60396,7 @@ var SessionTraceSchema = external_exports.object({
   trace_blob_storage_key: StorageKeySchema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/tool-invocation.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/tool-invocation.js
 var ErrorClassSchema = external_exports.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, "Must be a <domain>.<condition> error class");
 var ToolInvocationErrorSchema = external_exports.object({
   enum_class: ErrorClassSchema,
@@ -60321,7 +60420,7 @@ var ToolInvocationSchema = external_exports.object({
   retry_attempt: external_exports.number().int().nonnegative()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/cost-record.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/cost-record.js
 var CostAttributionClassSchema = external_exports.enum([
   "run",
   "provider",
@@ -60347,7 +60446,7 @@ var CostRecordSchema = external_exports.object({
   cost_basis_version: external_exports.string().min(1)
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/usage-event.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/usage-event.js
 var UsageMeterSchema = external_exports.enum([
   "api_call",
   "eval_run",
@@ -60419,7 +60518,7 @@ var UsageEventSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/failure-taxonomy.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/failure-taxonomy.js
 var FailureTaxonomyStatusSchema = external_exports.enum(["proposed", "canonical", "deprecated"]);
 var FailureTaxonomyExampleSchema = external_exports.object({
   ref: external_exports.string(),
@@ -60438,7 +60537,7 @@ var FailureTaxonomySchema = external_exports.object({
   created_by: ActorIdentitySchema2
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/retraction-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/retraction-v1.js
 var RetractionReasonClassSchema = external_exports.enum([
   "partner-request",
   "methodology-error",
@@ -60462,7 +60561,7 @@ var RetractionV1Schema = external_exports.object({
   retracted_by: ActorIdentitySchema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/dashboard-render-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/dashboard-render-v1.js
 var RenderedArtifactSchema = external_exports.object({
   uri: external_exports.string().min(1).optional(),
   content_hash: Sha256PrefixedSchema2,
@@ -60482,7 +60581,7 @@ var DashboardRenderV1Schema = external_exports.object({
   renderer_config_hash: Sha256PrefixedSchema2.optional()
 }).strict();
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-refiner-pass-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/skill-refiner-pass-v1.js
 var SkillRefinerVerdictSchema = external_exports.enum(["accept", "reject"]);
 var SkillRefinerTestStatisticKindSchema = external_exports.literal("one-sided-z");
 var SkillRefinerReplayFidelityLevelSchema = external_exports.enum([
@@ -60577,7 +60676,7 @@ var SkillRefinerPassV1StatementSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/human-review-v1.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/human-review-v1.js
 var HUMAN_REVIEW_IN_TOTO_STATEMENT_V1_TYPE = "https://in-toto.io/Statement/v1";
 var SHA256_PREFIX_LEN4 = "sha256:".length;
 var HumanReviewV1Schema = external_exports.object({
@@ -60621,7 +60720,7 @@ var HumanReviewStatementSchema = external_exports.object({
   }
 });
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-tier.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-tier.js
 var IS_MARKETPLACE_DEPRECATED_FIELDS = {
   "compatible-with": "compatibility",
   when_to_use: "description"
@@ -60712,7 +60811,7 @@ var SecurityChecksSchema = attach(securityChecksIssues);
 var DisclosureMarkersSchema = attach(disclosureMarkersIssues);
 var UniversalFoldsSchema = attach(universalFoldsIssues);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/skill-frontmatter.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/skill-frontmatter.js
 var SKILL_FRONTMATTER_BASE_REQUIRED = ["name", "description"];
 var SKILL_FRONTMATTER_OVERLAY_REQUIRED = [
   "allowed-tools",
@@ -60885,7 +60984,7 @@ function skillFrontmatterIssues(artifact) {
 }
 var SkillFrontmatterSchema = attach(skillFrontmatterIssues);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/plugin-manifest.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/plugin-manifest.js
 var PLUGIN_MANIFEST_BASE_REQUIRED = ["name"];
 var PLUGIN_MANIFEST_OVERLAY_REQUIRED = [
   "version",
@@ -61007,7 +61106,7 @@ function pluginManifestIssues(artifact) {
 }
 var PluginManifestSchema = attach(pluginManifestIssues);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/agent-definition.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/agent-definition.js
 var AGENT_DEFINITION_BASE_REQUIRED = ["name", "description"];
 var AGENT_DEFINITION_OVERLAY_REQUIRED = [
   "tools",
@@ -61124,7 +61223,7 @@ function agentDefinitionIssues(artifact) {
 }
 var AgentDefinitionSchema = attach(agentDefinitionIssues);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/mcp-config.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/mcp-config.js
 var MCP_CONFIG_BASE_REQUIRED = ["name", "command", "args", "transport", "env"];
 var MCP_CONFIG_OVERLAY_REQUIRED = ["description", "version", "enabled"];
 var MCP_CONFIG_REQUIRED_FIELDS = [
@@ -61219,7 +61318,7 @@ function mcpConfigIssues(artifact) {
 }
 var McpConfigSchema = attach(mcpConfigIssues);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/hook-config.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/hook-config.js
 var HOOK_CONFIG_BASE_REQUIRED = ["event", "matcher", "type", "command"];
 var HOOK_CONFIG_OVERLAY_REQUIRED = [
   "description",
@@ -61342,7 +61441,7 @@ function hookConfigIssues(artifact) {
 }
 var HookConfigSchema = attach(hookConfigIssues);
 
-// node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-catalog.js
+// node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/authoring/marketplace-catalog.js
 var MARKETPLACE_CATALOG_BASE_REQUIRED = ["name", "owner", "plugins"];
 var MARKETPLACE_CATALOG_OVERLAY_REQUIRED = [
   "version",
@@ -61877,12 +61976,14 @@ function requireStatement(payload) {
   const statement = JSON.parse(
     new TextDecoder("utf-8", { fatal: true }).decode(payload)
   );
-  if (!record2(statement) || statement._type !== STATEMENT_TYPE || statement.predicateType !== PREDICATE_TYPE && statement.predicateType !== SKILL_REFINER_PASS_V1_URI) {
+  if (!record2(statement) || statement._type !== STATEMENT_TYPE || typeof statement.predicateType !== "string" || statement.predicateType.length === 0) {
     throw new VerificationFailure(
       "statement-unsupported",
       "unsupported evidence statement"
     );
   }
+  if (statement.predicateType !== PREDICATE_TYPE && statement.predicateType !== SKILL_REFINER_PASS_V1_URI)
+    return statement;
   if (statement.predicateType === SKILL_REFINER_PASS_V1_URI) {
     const advisory = SkillRefinerPassV1Schema.safeParse(statement.predicate);
     if (!advisory.success) return statement;
@@ -61896,10 +61997,14 @@ function requireStatement(payload) {
       );
     return statement;
   }
-  const predicate = phase(
-    "predicate-invalid",
-    () => GateResultV1ReaderSchema2.parse(statement.predicate)
-  );
+  const read = readGateResultV1Row(statement.predicate);
+  if (read.status === "malformed")
+    throw new VerificationFailure(
+      "predicate-invalid",
+      read.findings.map((finding) => finding.message).join("; ") || "malformed gate-result predicate"
+    );
+  if (read.status === "not_valid") return statement;
+  const predicate = read.row;
   const hash2 = predicate.input_hash;
   if (!/^sha256:[a-f0-9]{64}$/.test(hash2))
     throw new VerificationFailure("predicate-invalid", "invalid input digest");
@@ -62426,11 +62531,40 @@ function countKernelInvalidPredicates(bundle) {
       continue;
     }
     const predicate = row.predicate;
-    if (!GateResultV1ReaderSchema2.safeParse(predicate).success) {
+    if (readGateResultV1Row(predicate).status === "malformed") {
       invalid += 1;
     }
   }
   return invalid;
+}
+function readUncoveredRows(bundle) {
+  const rows = bundleRows(bundle);
+  if (rows === null) return [];
+  const out = [];
+  for (const read of readEvidenceBundlePayload(rows).rows) {
+    if (read.status === "not_valid" || read.status === "other_predicate" && read.predicate_type !== ADVISORY_REFINER_PASS_URI)
+      out.push({
+        index: read.index,
+        status: read.status,
+        predicateType: read.predicate_type,
+        findings: read.findings
+      });
+  }
+  return out;
+}
+var SHOWN_PREDICATE_TYPE = /^[A-Za-z0-9][A-Za-z0-9+.:/_~%#?=&-]{0,199}$/;
+function uncoveredReason(row) {
+  if (row.status === "other_predicate") {
+    return `row ${row.index} is a statement of another predicate type '${shown(row.predicateType, SHOWN_PREDICATE_TYPE)}': it is kept, not interpreted, not covered, and never a pass`;
+  }
+  const members2 = row.findings.map((finding) => `${finding.path.join(".")} (${finding.rule})`).join(", ");
+  return `row ${row.index} is not valid for this kernel: ${members2} holds a value this kernel does not know; the row is not covered and never a pass`;
+}
+function withoutRows(bundle, drop) {
+  const keep = (_row, index) => !drop.has(index);
+  if (Array.isArray(bundle)) return bundle.filter(keep);
+  const container = bundle;
+  return { ...container, rows: container.rows.filter(keep) };
 }
 function extractRefinerPassRows(bundle) {
   const rows = bundleRows(bundle);
@@ -62621,8 +62755,14 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
     const kernelInvalid = countKernelInvalidPredicates(bundle);
     if (kernelInvalid > 0) {
       warning(
-        `${kernelInvalid} gate-result/v1 predicate body(ies) failed kernel @intentsolutions/core GateResultV1ReaderSchema validation (advisory only; decision is unaffected)`
+        `${kernelInvalid} gate-result/v1 predicate body(ies) are malformed under the @intentsolutions/core readGateResultV1Row reader (advisory only; decision is unaffected)`
       );
+    }
+    const uncovered = readUncoveredRows(bundle);
+    const uncoveredReasons = uncovered.map(uncoveredReason);
+    if (uncovered.length > 0) {
+      for (const reason of uncoveredReasons) warning(reason);
+      bundle = withoutRows(bundle, new Set(uncovered.map((row) => row.index)));
     }
     const releaseBindingReasons = [
       ...validateRevisionBinding(
@@ -62637,7 +62777,12 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
       )
     ];
     if (releaseBindingReasons.length > 0) {
-      await conclude("block", releaseBindingReasons, null, failOnBlock);
+      await conclude(
+        "block",
+        [...uncoveredReasons, ...releaseBindingReasons],
+        null,
+        failOnBlock
+      );
       return;
     }
     const reportBindingReasons = validateReportBinding(
@@ -62646,12 +62791,22 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
       getInput("audit-manifest-path").trim()
     );
     if (reportBindingReasons.length > 0) {
-      await conclude("block", reportBindingReasons, null, failOnBlock);
+      await conclude(
+        "block",
+        [...uncoveredReasons, ...reportBindingReasons],
+        null,
+        failOnBlock
+      );
       return;
     }
     const skillPromotionReasons = validateSkillPromotionBinding(bundle, policy);
     if (skillPromotionReasons.length > 0) {
-      await conclude("block", skillPromotionReasons, null, failOnBlock);
+      await conclude(
+        "block",
+        [...uncoveredReasons, ...skillPromotionReasons],
+        null,
+        failOnBlock
+      );
       return;
     }
     const refinerRows = extractRefinerPassRows(bundle);
@@ -62666,8 +62821,8 @@ async function execute(trust, verificationRequired = false, prepareTrust) {
     const decisionBundle = stripRefinerPassRows(bundle);
     const result = evaluate(decisionBundle, policy);
     await conclude(
-      result.decision,
-      result.reasons,
+      uncoveredReasons.length > 0 ? "block" : result.decision,
+      [...uncoveredReasons, ...result.reasons],
       result,
       failOnBlock,
       refinerRows

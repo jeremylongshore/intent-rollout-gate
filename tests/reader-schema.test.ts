@@ -1,5 +1,6 @@
 // Evidence someone else signed is read with the kernel READER schemas
-// (@intentsolutions/core 0.13.0): every field this kernel version knows is
+// (@intentsolutions/core 0.14.0; gate-result rows through its per-row reader
+// readGateResultV1Row): every field this kernel version knows is
 // enforced exactly as before, and a field a later kernel revision adds is
 // dropped instead of failing the row. A dropped field reaches nothing: not the
 // binding checks, not the delegated decision.
@@ -215,9 +216,6 @@ describe("a violation of a field this kernel version does define", () => {
     "a commit_sha that is not a commit": (p) => {
       p.commit_sha = "not-a-commit";
     },
-    "a gate_decision outside the enum": (p) => {
-      p.gate_decision = "waived";
-    },
     "a gate_reasons that is not an array": (p) => {
       p.gate_reasons = "none";
     },
@@ -237,10 +235,11 @@ describe("a violation of a field this kernel version does define", () => {
     ) => {
       p.coverage_detail = [{ id: "dynamic", status: "evaluated" }];
     },
-    "a coverage_detail status outside the enum": (p) => {
-      p.coverage_detail = [{ id: "static", status: "assumed" }];
-    },
   };
+  // A value outside a closed enum (gate_decision, advisory_severity,
+  // replay_fidelity_level, coverage_detail[].status) is no longer a parse
+  // failure: the row is kept, reported and never covered
+  // (tests/per-row-reader.test.ts).
 
   it.each(Object.keys(violations))(
     "still refuses %s as predicate-invalid",
@@ -437,6 +436,16 @@ describe("the advisory kernel check on evidence the Action did not produce", () 
       countKernelInvalidPredicates(
         unsigned((p) => {
           p.future_minor_field = { trials: 5 };
+        }),
+      ),
+    ).toBe(0);
+  });
+
+  it("does not count a row for a value this kernel does not know: that row is reported as not covered instead", () => {
+    expect(
+      countKernelInvalidPredicates(
+        unsigned((p) => {
+          p.gate_decision = "waived";
         }),
       ),
     ).toBe(0);

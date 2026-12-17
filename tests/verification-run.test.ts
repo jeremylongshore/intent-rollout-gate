@@ -230,11 +230,15 @@ describe("strict execution seam preserves existing policy exit semantics", () =>
       writeRows([signed.bundle]);
       await runVerified(signed.trust);
       expect(outputs.get("decision")).toBe("block");
-      if (decision === "fail") {
-        expect(decideAuthenticated).toHaveBeenCalledOnce();
-        expect(outputs.get("verification-status")).toBe("verified");
-      } else {
-        expect(decideAuthenticated).not.toHaveBeenCalled();
+      expect(decideAuthenticated).toHaveBeenCalledOnce();
+      expect(outputs.get("verification-status")).toBe("verified");
+      if (decision === "invalid") {
+        // A value this kernel does not know: the row is reported and never
+        // reaches the decision, so the enrolled required gate is not covered.
+        expect(vi.mocked(decideAuthenticated).mock.calls[0]![0]).toEqual([]);
+        expect(outputs.get("reasons")).toContain(
+          "row 0 is not valid for this kernel: predicate.gate_decision (UNKNOWN_VALUE)",
+        );
       }
     },
   );

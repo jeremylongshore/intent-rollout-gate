@@ -333,10 +333,13 @@ describe("frozen release-decision controls", () => {
   });
 
   // An external 1.x caller that passes neither binding input keeps the
-  // decisions recorded for v1.1.0, including the two unbound gaps. The one
-  // difference is gap-unknown-later-field: the row is now read with the kernel
-  // reader schema, so the allow its record asks for is what it gets
-  // (tests/reader-schema.test.ts).
+  // decisions recorded for v1.1.0, including the two unbound gaps. Two
+  // differences: gap-unknown-later-field is now read with the kernel reader,
+  // so the allow its record asks for is what it gets
+  // (tests/reader-schema.test.ts); and refuse-wrong-predicate-type still
+  // blocks, but its row now authenticates and is reported as a Statement of
+  // another predicate type, not covered, instead of failing verification
+  // (tests/per-row-reader.test.ts).
   const UNBOUND: Record<string, [string, string]> = {
     "allow-baseline": ["allow", "verified"],
     "allow-optional-advisory": ["allow", "verified"],
@@ -352,7 +355,7 @@ describe("frozen release-decision controls", () => {
     "refuse-required-fail": ["block", "verified"],
     "refuse-required-advisory": ["block", "verified"],
     "refuse-stub-metadata-on-required": ["block", "verified"],
-    "refuse-wrong-predicate-type": ["block", "failed"],
+    "refuse-wrong-predicate-type": ["block", "verified"],
     "gap-unknown-later-field": ["allow", "verified"],
     "gap-wrong-revision": ["allow", "verified"],
     "gap-wrong-artifact": ["allow", "verified"],
@@ -363,7 +366,7 @@ describe("frozen release-decision controls", () => {
     expect(Object.keys(UNBOUND).sort()).toEqual([...ids].sort());
   });
 
-  it("departs from the recorded v1.1.0 decisions only for the unknown later field", () => {
+  it("departs from the recorded v1.1.0 decisions only for the two per-row reader cases", () => {
     const changed = manifest.controls
       .filter(
         (control) =>
@@ -371,7 +374,14 @@ describe("frozen release-decision controls", () => {
           control.gate_v1_1_0.verification_status !== UNBOUND[control.id]![1],
       )
       .map((control) => control.id);
-    expect(changed).toEqual(["gap-unknown-later-field"]);
+    expect(changed).toEqual([
+      "refuse-wrong-predicate-type",
+      "gap-unknown-later-field",
+    ]);
+    // Every control the record refuses still refuses.
+    for (const control of manifest.controls)
+      if (control.class === "refuse")
+        expect(UNBOUND[control.id]![0]).toBe("block");
   });
 
   it.each(Object.entries(UNBOUND))(
@@ -479,8 +489,9 @@ describe("frozen release-decision controls", () => {
       arrange();
       await runEnforcingAction();
       expect(outputs.get("decision")).toBe("block");
-      expect(reasons()).toHaveLength(1);
-      return reasons()[0]!;
+      expect(reasons().length).toBeGreaterThan(0);
+      // Exact match below pins every reason, so the count is pinned too.
+      return reasons().join(" | ");
     }
 
     const kinds: Record<string, () => void> = {
@@ -503,7 +514,8 @@ describe("frozen release-decision controls", () => {
         "expected-artifact-digests names gate 'bench:ci:test', but the evidence has no gate-result/v1 row for it",
       "malformed: the evidence file is not a signed artifact set": `${AUTH} (artifact-format)`,
       "stale: the evidence is for another revision": `gate 'bench:ci:test' at index 1 has commit_sha ${OTHER}, not the expected release commit ${RELEASE} (expected-commit-sha)`,
-      "incompatible: the predicate type is not gate-result v1": `${AUTH} (statement-unsupported at row 1)`,
+      "incompatible: the predicate type is not gate-result v1":
+        "row 1 is a statement of another predicate type 'https://evals.intentsolutions.io/gate-result/v9': it is kept, not interpreted, not covered, and never a pass | expected-artifact-digests names gate 'bench:ci:test', but the evidence has no gate-result/v1 row for it",
     };
 
     it.each(Object.keys(kinds))("%s", async (kind) => {
