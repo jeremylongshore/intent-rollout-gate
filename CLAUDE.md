@@ -29,7 +29,7 @@ The convergence couples at the schema layer (the `gate-result/v1` predicate URI)
 | Milestone                       | Status                                                                                                                                                                                                                                                                                              |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **M4**—substantive bootstrap    | DONE. Repo exists; design doc landed.                                                                                                                                                                                                                                                               |
-| **M5**—implementation           | **DONE (current line v1.1.0; v0.1.0 was the experimental MVP, v0.2.0 froze the consumption contract).** Runtime locked to TypeScript by DR-002 (`000-docs/004-AT-DECR-runtime-language-typescript-2026-06-10.md`); decision logic delegated to the published `@intentsolutions/rollout-gate@2.3.0`. |
+| **M5**—implementation           | **DONE (current line v1.2.0; v0.1.0 was the experimental MVP, v0.2.0 froze the consumption contract).** Runtime locked to TypeScript by DR-002 (`000-docs/004-AT-DECR-runtime-language-typescript-2026-06-10.md`); decision logic delegated to the published `@intentsolutions/rollout-gate@2.3.0`. |
 | **M6**—first downstream adopter | Audit Harness verified a real signed J-Rig row in [run 46767729995](https://github.com/jeremylongshore/intent-audit-harness/actions/runs/46767729995). Ordinary v0 callers migrate independently.                                                                                                                                                                                                                     |
 | **Decision-row signing**        | NOT STARTED. `rollout-decision/v1` emit + sign + Rekor anchor behind the DNSSEC + CAA pre-condition (DR-004 § 6.1).                                                                                                                                                                                 |
 
@@ -52,6 +52,15 @@ artifact digests the caller states, and `require-revision-binding` /
 `require-artifact-binding` make a missing expected value a refusal. The
 expected values come only from those protected inputs, never from a row or its
 metadata. This repo's own dogfood workflow sets all four.
+
+A required gate must not count as satisfied when it evaluated nothing. That
+rule is the policy field `require_evaluated_dimensions` in
+`@intentsolutions/rollout-gate` 2.4.0 (default `false` through 2.x). Every
+first-party production policy here sets it to `true`
+(`tests/fixtures/dogfood-policy.json`); do not remove it, and add it to any new
+first-party policy. The fixtures under `tests/fixtures/release-gate/` do not
+carry it while `release-gate-v1.yml` pins an Action older than v1.2.0, whose
+closed policy schema refuses the field.
 
 When a required policy pattern matches a `j-rig:local:*` row, the shell also
 checks the additive `j-rig/skill-promotion/v1` producer contract: run and

@@ -1,3 +1,4 @@
 {
-  "required_gates": ["intent-rollout-gate:ci:*"]
+  "required_gates": ["intent-rollout-gate:ci:*"],
+  "require_evaluated_dimensions": true
 }

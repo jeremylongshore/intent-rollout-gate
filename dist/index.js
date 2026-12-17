@@ -51145,7 +51145,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/.pnpm/@intentsolutions+rollout-gate@2.3.0/node_modules/@intentsolutions/rollout-gate/dist/index.js
+// node_modules/.pnpm/@intentsolutions+rollout-gate@2.4.0/node_modules/@intentsolutions/rollout-gate/dist/index.js
 var __create2 = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -58506,7 +58506,7 @@ var CoverageDimensionDetailSchema = external_exports.object({
   threshold: external_exports.number().optional(),
   observed: external_exports.number().optional()
 }).strict();
-var GateResultV1Schema = external_exports.object({
+var gateResultV1Shape = {
   gate_id: SubjectNameSchema,
   gate_name: KebabSlugSchema,
   gate_version: SemVerSchema,
@@ -58525,7 +58525,8 @@ var GateResultV1Schema = external_exports.object({
   cost_record_ref: Uuidv7Schema.optional(),
   replay_fidelity_level: ReplayFidelityLevelSchema.optional(),
   coverage_detail: external_exports.array(CoverageDimensionDetailSchema).optional()
-}).strict().superRefine((data, ctx) => {
+};
+function checkGateResultV1Invariants(data, ctx) {
   if (data.gate_decision === "advisory" && data.advisory_severity === void 0) {
     ctx.addIssue({
       code: "custom",
@@ -58554,7 +58555,13 @@ var GateResultV1Schema = external_exports.object({
       }
     });
   }
-});
+}
+var GateResultV1Schema = external_exports.object(gateResultV1Shape).strict().superRefine(checkGateResultV1Invariants);
+var GateResultV1ReaderSchema = external_exports.object({
+  ...gateResultV1Shape,
+  coverage: external_exports.object(CoverageSchema.shape),
+  coverage_detail: external_exports.array(external_exports.object(CoverageDimensionDetailSchema.shape)).optional()
+}).superRefine(checkGateResultV1Invariants);
 var GATE_RESULT_V1_URI = "https://evals.intentsolutions.io/gate-result/v1";
 var SigningModeSchema = external_exports.enum([
   "sigstore_staging",
@@ -58587,14 +58594,7 @@ var EvidenceBundleSchema = external_exports.object({
 }).strict();
 var IN_TOTO_STATEMENT_V1_TYPE = "https://in-toto.io/Statement/v1";
 var SHA256_PREFIX_LEN = "sha256:".length;
-var EvidenceStatementSchema = external_exports.object({
-  _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE),
-  subject: external_exports.array(InTotoSubjectSchema).min(1),
-  predicateType: external_exports.literal(GATE_RESULT_V1_URI),
-  predicate: GateResultV1Schema,
-  /** Non-normative experimental fields. Never used for ship/no-ship decisions. */
-  extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-}).strict().superRefine((data, ctx) => {
+function checkEvidenceStatementInvariants(data, ctx) {
   const subject0 = data.subject[0];
   if (subject0 === void 0)
     return;
@@ -58612,34 +58612,51 @@ var EvidenceStatementSchema = external_exports.object({
       message: "subject[0].digest.sha256 must equal predicate.input_hash without the sha256: prefix (Blueprint B \xA7 7.3 line 792 invariant I2)"
     });
   }
-});
+}
+var EvidenceStatementSchema = external_exports.object({
+  _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE),
+  subject: external_exports.array(InTotoSubjectSchema).min(1),
+  predicateType: external_exports.literal(GATE_RESULT_V1_URI),
+  predicate: GateResultV1Schema,
+  /** Non-normative experimental fields. Never used for ship/no-ship decisions. */
+  extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict().superRefine(checkEvidenceStatementInvariants);
+var EvidenceStatementReaderSchema = external_exports.object({
+  _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE),
+  subject: external_exports.array(InTotoSubjectSchema).min(1),
+  predicateType: external_exports.literal(GATE_RESULT_V1_URI),
+  predicate: GateResultV1ReaderSchema,
+  /** Non-normative experimental fields. Never used for ship/no-ship decisions. */
+  extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict().superRefine(checkEvidenceStatementInvariants);
 var EvidenceBundlePayloadSchema = external_exports.array(EvidenceStatementSchema);
+var EvidenceBundlePayloadReaderSchema = external_exports.array(EvidenceStatementReaderSchema);
 var PipelineSideEnum = external_exports.enum(["client", "server", "ci", "sandbox", "local"]);
-var EvidenceStatementSchema2 = EvidenceStatementSchema.superRefine(
-  (stmt, ctx) => {
-    const subject0 = stmt.subject[0];
-    if (subject0 === void 0) return;
-    if (subject0.name !== stmt.predicate.gate_id) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["subject", 0, "name"],
-        message: "j-rig secondary check I1: subject[0].name must equal predicate.gate_id"
-      });
-    }
-    const SHA256_PREFIX_LEN22 = "sha256:".length;
-    if (subject0.digest.sha256 !== stmt.predicate.input_hash.slice(SHA256_PREFIX_LEN22)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["subject", 0, "digest", "sha256"],
-        message: "j-rig secondary check I2: subject[0].digest.sha256 must equal predicate.input_hash without sha256: prefix"
-      });
-    }
+function checkSecondaryInvariants(stmt, ctx) {
+  const subject0 = stmt.subject[0];
+  if (subject0 === void 0) return;
+  if (subject0.name !== stmt.predicate.gate_id) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["subject", 0, "name"],
+      message: "j-rig secondary check I1: subject[0].name must equal predicate.gate_id"
+    });
   }
-);
+  const SHA256_PREFIX_LEN22 = "sha256:".length;
+  if (subject0.digest.sha256 !== stmt.predicate.input_hash.slice(SHA256_PREFIX_LEN22)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["subject", 0, "digest", "sha256"],
+      message: "j-rig secondary check I2: subject[0].digest.sha256 must equal predicate.input_hash without sha256: prefix"
+    });
+  }
+}
+var EvidenceStatementSchema2 = EvidenceStatementSchema.superRefine(checkSecondaryInvariants);
+var EvidenceStatementReaderSchema2 = EvidenceStatementReaderSchema.superRefine(checkSecondaryInvariants);
 var SubjectSchema = InTotoSubjectSchema;
 var LegacyBundleContainerSchema = external_exports.object({
   bundle_format: external_exports.literal("json-array"),
-  rows: external_exports.array(EvidenceStatementSchema2)
+  rows: external_exports.array(EvidenceStatementReaderSchema2)
 }).strict();
 var nonempty = external_exports.string().min(1);
 var toolMatcherShape = { tool: nonempty, input_contains: nonempty.optional() };
@@ -59357,7 +59374,18 @@ var RolloutPolicySchema = external_exports.object({
    * from an evaluation. A row that does not declare `ground_truth` (a
    * deterministic gate, for example) is not affected. Default: true.
    */
-  require_ground_truth: external_exports.boolean().default(true)
+  require_ground_truth: external_exports.boolean().default(true),
+  /**
+   * When true, a required gate is satisfied only by a passing row that
+   * evaluated at least one coverage dimension: a `pass` whose
+   * `coverage.dimensions_evaluated` is empty (nothing was checked) leaves
+   * the requirement unmet. Default: false, which keeps the existing rule
+   * that `gate_decision: "pass"` alone satisfies a required gate. The
+   * default stays false in every 2.x release and is intended to become true
+   * in the next major; the package changelog announces that change. See the
+   * README migration plan (j-rig #507).
+   */
+  require_evaluated_dimensions: external_exports.boolean().default(false)
 }).strict();
 function parsePolicy(json2) {
   return RolloutPolicySchema.parse(json2);
@@ -59388,7 +59416,7 @@ function parseBundle(input2) {
   };
 }
 function validateRow(raw, index) {
-  const check2 = EvidenceStatementSchema2.safeParse(raw);
+  const check2 = EvidenceStatementReaderSchema2.safeParse(raw);
   if (check2.success) {
     return { index, statement: check2.data, error: null };
   }
@@ -59516,6 +59544,18 @@ function evaluatePolicy(bundle, policy, evidenceSource) {
         `required gate '${pattern}' present but not passing (${nonPassing.map((r) => `'${r.statement.predicate.gate_id}'=${r.statement.predicate.gate_decision}`).join(", ")})`
       );
       continue;
+    }
+    if (resolved.require_evaluated_dimensions) {
+      const nothingEvaluated = matched.filter(
+        (r) => r.statement.predicate.coverage.dimensions_evaluated.length === 0
+      );
+      if (nothingEvaluated.length > 0) {
+        evaluatedRequired.push({ pattern, status: "not-passing", matched_gate_ids: matchedIds });
+        reasons.push(
+          `required gate '${pattern}' passed without evaluating any coverage dimension (${nothingEvaluated.map((r) => `'${r.statement.predicate.gate_id}'`).join(", ")})`
+        );
+        continue;
+      }
     }
     evaluatedRequired.push({ pattern, status: "pass", matched_gate_ids: matchedIds });
   }
@@ -59870,7 +59910,7 @@ var CoverageDimensionDetailSchema2 = external_exports.object({
   threshold: external_exports.number().optional(),
   observed: external_exports.number().optional()
 }).strict();
-var gateResultV1Shape = {
+var gateResultV1Shape2 = {
   gate_id: SubjectNameSchema2,
   gate_name: KebabSlugSchema2,
   gate_version: SemVerSchema2,
@@ -59890,7 +59930,7 @@ var gateResultV1Shape = {
   replay_fidelity_level: ReplayFidelityLevelSchema2.optional(),
   coverage_detail: external_exports.array(CoverageDimensionDetailSchema2).optional()
 };
-function checkGateResultV1Invariants(data, ctx) {
+function checkGateResultV1Invariants2(data, ctx) {
   if (data.gate_decision === "advisory" && data.advisory_severity === void 0) {
     ctx.addIssue({
       code: "custom",
@@ -59920,18 +59960,18 @@ function checkGateResultV1Invariants(data, ctx) {
     });
   }
 }
-var GateResultV1Schema2 = external_exports.object(gateResultV1Shape).strict().superRefine(checkGateResultV1Invariants);
-var GateResultV1ReaderSchema = external_exports.object({
-  ...gateResultV1Shape,
+var GateResultV1Schema2 = external_exports.object(gateResultV1Shape2).strict().superRefine(checkGateResultV1Invariants2);
+var GateResultV1ReaderSchema2 = external_exports.object({
+  ...gateResultV1Shape2,
   coverage: external_exports.object(CoverageSchema2.shape),
   coverage_detail: external_exports.array(external_exports.object(CoverageDimensionDetailSchema2.shape)).optional()
-}).superRefine(checkGateResultV1Invariants);
+}).superRefine(checkGateResultV1Invariants2);
 var GATE_RESULT_V1_URI3 = "https://evals.intentsolutions.io/gate-result/v1";
 
 // node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/evidence-statement.js
 var IN_TOTO_STATEMENT_V1_TYPE2 = "https://in-toto.io/Statement/v1";
 var SHA256_PREFIX_LEN2 = "sha256:".length;
-function checkEvidenceStatementInvariants(data, ctx) {
+function checkEvidenceStatementInvariants2(data, ctx) {
   const subject0 = data.subject[0];
   if (subject0 === void 0)
     return;
@@ -59957,17 +59997,17 @@ var EvidenceStatementSchema3 = external_exports.object({
   predicate: GateResultV1Schema2,
   /** Non-normative experimental fields. Never used for ship/no-ship decisions. */
   extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-}).strict().superRefine(checkEvidenceStatementInvariants);
-var EvidenceStatementReaderSchema = external_exports.object({
+}).strict().superRefine(checkEvidenceStatementInvariants2);
+var EvidenceStatementReaderSchema3 = external_exports.object({
   _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE2),
   subject: external_exports.array(InTotoSubjectSchema2).min(1),
   predicateType: external_exports.literal(GATE_RESULT_V1_URI3),
-  predicate: GateResultV1ReaderSchema,
+  predicate: GateResultV1ReaderSchema2,
   /** Non-normative experimental fields. Never used for ship/no-ship decisions. */
   extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-}).strict().superRefine(checkEvidenceStatementInvariants);
+}).strict().superRefine(checkEvidenceStatementInvariants2);
 var EvidenceBundlePayloadSchema2 = external_exports.array(EvidenceStatementSchema3);
-var EvidenceBundlePayloadReaderSchema = external_exports.array(EvidenceStatementReaderSchema);
+var EvidenceBundlePayloadReaderSchema2 = external_exports.array(EvidenceStatementReaderSchema3);
 
 // node_modules/.pnpm/@intentsolutions+core@0.13.0/node_modules/@intentsolutions/core/dist/validators/v1/judge-decision.js
 var JudgeVerdictSchema = external_exports.enum(["PASS", "FAIL", "ADVISORY", "NOT_APPLICABLE", "ERROR"]);
@@ -61858,7 +61898,7 @@ function requireStatement(payload) {
   }
   const predicate = phase(
     "predicate-invalid",
-    () => GateResultV1ReaderSchema.parse(statement.predicate)
+    () => GateResultV1ReaderSchema2.parse(statement.predicate)
   );
   const hash2 = predicate.input_hash;
   if (!/^sha256:[a-f0-9]{64}$/.test(hash2))
@@ -62386,7 +62426,7 @@ function countKernelInvalidPredicates(bundle) {
       continue;
     }
     const predicate = row.predicate;
-    if (!GateResultV1ReaderSchema.safeParse(predicate).success) {
+    if (!GateResultV1ReaderSchema2.safeParse(predicate).success) {
       invalid += 1;
     }
   }

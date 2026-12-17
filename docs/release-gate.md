@@ -48,10 +48,10 @@ available under its original artifact ID.
 ## Release binding in the Action
 
 The workflow above binds every authenticated row to the expected source
-revision in its own step, because the Action it pins predates the Action's
-binding inputs. The Action on `main` now carries the binding itself, for
-callers that invoke it directly and for this workflow once its Action pin moves
-to a release that contains the inputs:
+revision in its own step, because the Action it pins (the v1.1.0 release)
+predates the Action's binding inputs. From `v1.2.0` the Action carries the
+binding itself, for callers that invoke it directly and for this workflow once
+its Action pin moves to that release:
 
 | Action input | Effect |
 | --- | --- |

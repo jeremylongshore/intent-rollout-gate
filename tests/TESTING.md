@@ -101,6 +101,15 @@ The decision-logic mutation budget lives upstream in `@intentsolutions/rollout-g
    expected value blocks; that missing, malformed, stale and incompatible
    evidence each block for their own reason; and that nothing in a row's
    metadata can supply an expected value or satisfy a required gate.
+8. **Evaluated dimensions.** A required gate MUST NOT count as satisfied when
+   it evaluated nothing. Every first-party production policy in this repo
+   (`tests/fixtures/dogfood-policy.json`) MUST set
+   `require_evaluated_dimensions: true`. Tests MUST prove, through the
+   enforcing entry, that under that flag a required `pass` row with an empty
+   `coverage.dimensions_evaluated` blocks while the same row with a dimension
+   allows, and that a policy omitting the flag decides as before. The rule
+   itself lives in `@intentsolutions/rollout-gate`; tests assert the Action's
+   decision, never a local copy of the rule.
 
 ## CI gates (`.github/workflows/ci.yml`)
 

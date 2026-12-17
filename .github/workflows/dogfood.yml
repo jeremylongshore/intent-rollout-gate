@@ -172,6 +172,49 @@ jobs:
           require-revision-binding: "true"
           fail-on-block: "false"
 
+      # ---- Evaluated-dimensions controls: frozen, independently signed rows ----
+      # The recorded release-decision controls carry a required row that reports
+      # `pass` with an empty `coverage.dimensions_evaluated`. Their trust and
+      # policy files are public fixtures; the policy is used once as recorded
+      # (no flag, what an external caller has) and once with the first-party flag.
+      - name: Read the frozen control's trust and policy
+        id: frozen
+        run: |
+          set -euo pipefail
+          controls=tests/fixtures/release-decision-controls-2026-12-12
+          {
+            echo "trust=$(jq -c . "$controls/config/trust.json")"
+            echo "policy=$(jq -c . "$controls/config/policy.json")"
+            echo "policy-with-flag=$(jq -c '. + {require_evaluated_dimensions: true}' "$controls/config/policy.json")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: NOTHING EVALUATED — a required pass that evaluated nothing must block under the flag
+        id: nothing_evaluated
+        uses: ./
+        with:
+          bundle-path: tests/fixtures/release-decision-controls-2026-12-12/cases/gap-required-pass-nothing-evaluated/signed-rows.json
+          verification-policy-json: ${{ steps.frozen.outputs.trust }}
+          policy-json: ${{ steps.frozen.outputs.policy-with-flag }}
+          fail-on-block: "false"
+
+      - name: FLAG OMITTED — the same evidence still allows for a caller whose policy omits the flag
+        id: flag_omitted
+        uses: ./
+        with:
+          bundle-path: tests/fixtures/release-decision-controls-2026-12-12/cases/gap-required-pass-nothing-evaluated/signed-rows.json
+          verification-policy-json: ${{ steps.frozen.outputs.trust }}
+          policy-json: ${{ steps.frozen.outputs.policy }}
+          fail-on-block: "false"
+
+      - name: EVALUATED — the baseline rows, which evaluated a dimension, allow under the flag
+        id: evaluated
+        uses: ./
+        with:
+          bundle-path: tests/fixtures/release-decision-controls-2026-12-12/cases/allow-baseline/signed-rows.json
+          verification-policy-json: ${{ steps.frozen.outputs.trust }}
+          policy-json: ${{ steps.frozen.outputs.policy-with-flag }}
+          fail-on-block: "false"
+
       - name: Assert ship + no-ship decisions and the decision-row emit
         env:
           SHIP_VERIFICATION: ${{ steps.ship.outputs.verification-status }}
@@ -191,6 +234,15 @@ jobs:
           WRONG_ARTIFACT_REASONS: ${{ steps.wrong_artifact.outputs.reasons }}
           UNBOUND_DECISION: ${{ steps.unbound.outputs.decision }}
           UNBOUND_REASONS: ${{ steps.unbound.outputs.reasons }}
+          NOTHING_EVALUATED_STATUS: ${{ steps.nothing_evaluated.outputs.verification-status }}
+          NOTHING_EVALUATED_DECISION: ${{ steps.nothing_evaluated.outputs.decision }}
+          NOTHING_EVALUATED_REASONS: ${{ steps.nothing_evaluated.outputs.reasons }}
+          FLAG_OMITTED_STATUS: ${{ steps.flag_omitted.outputs.verification-status }}
+          FLAG_OMITTED_DECISION: ${{ steps.flag_omitted.outputs.decision }}
+          FLAG_OMITTED_REASONS: ${{ steps.flag_omitted.outputs.reasons }}
+          EVALUATED_STATUS: ${{ steps.evaluated.outputs.verification-status }}
+          EVALUATED_DECISION: ${{ steps.evaluated.outputs.decision }}
+          EVALUATED_REASONS: ${{ steps.evaluated.outputs.reasons }}
         run: |
           set -euo pipefail
           # The python3 -c one-liners below intentionally use single quotes so
@@ -230,6 +282,19 @@ jobs:
           [ "$UNBOUND_DECISION" = "block" ] || { echo "::error::a missing required expected revision expected block, got '$UNBOUND_DECISION'"; exit 1; }
           [[ "$UNBOUND_REASONS" == *"expected-commit-sha is required by require-revision-binding"* ]] || { echo "::error::unbound refusal must name the missing input: $UNBOUND_REASONS"; exit 1; }
 
+          # --- Evaluated-dimensions assertions ---
+          # All three runs authenticate the same frozen signer. Only the policy
+          # flag and the row's coverage differ.
+          for status in "$NOTHING_EVALUATED_STATUS" "$FLAG_OMITTED_STATUS" "$EVALUATED_STATUS"; do
+            [ "$status" = "verified" ] || { echo "::error::evaluated-dimensions controls must authenticate before they decide"; exit 1; }
+          done
+          [ "$NOTHING_EVALUATED_DECISION" = "block" ] || { echo "::error::a required pass that evaluated nothing expected block under the flag, got '$NOTHING_EVALUATED_DECISION'"; exit 1; }
+          [ "$NOTHING_EVALUATED_REASONS" = "[\"required gate 'bench:ci:test' passed without evaluating any coverage dimension ('bench:ci:test')\"]" ] || { echo "::error::the refusal must be exactly the nothing-evaluated reason: $NOTHING_EVALUATED_REASONS"; exit 1; }
+          [ "$FLAG_OMITTED_DECISION" = "allow" ] || { echo "::error::a policy that omits the flag must decide as before (allow), got '$FLAG_OMITTED_DECISION'"; exit 1; }
+          [ "$FLAG_OMITTED_REASONS" = "[]" ] || { echo "::error::a policy that omits the flag expected empty reasons, got '$FLAG_OMITTED_REASONS'"; exit 1; }
+          [ "$EVALUATED_DECISION" = "allow" ] || { echo "::error::rows that evaluated a dimension expected allow under the flag, got '$EVALUATED_DECISION'"; exit 1; }
+          [ "$EVALUATED_REASONS" = "[]" ] || { echo "::error::rows that evaluated a dimension expected empty reasons, got '$EVALUATED_REASONS'"; exit 1; }
+
           # --- DECISION-ROW emit assertions (the human-scannable decision row) ---
           # The Action renders a "## Intent Rollout Gate" decision block with the
           # required-gate table into both the `summary` output and
@@ -252,7 +317,7 @@ jobs:
           # same markdown the Action wrote to its step summary), which is the
           # consumer-facing emit surface a downstream repo actually reads.
 
-          echo "Dogfood OK: real bundle → allow on ship, block on no-ship, decision row emitted for both; another revision, another artifact and an unbound run all block."
+          echo "Dogfood OK: real bundle → allow on ship, block on no-ship, decision row emitted for both; another revision, another artifact and an unbound run all block; a required pass that evaluated nothing blocks under require_evaluated_dimensions and allows without it."
 
   # ---- NO-SHIP (enforce): the default fail-on-block MUST fail the job ----
   # Proven in its own job because a failing Action step would otherwise fail the
