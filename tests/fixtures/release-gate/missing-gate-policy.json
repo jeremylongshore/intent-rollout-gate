@@ -1,4 +1,5 @@
 {
   "required_gates": ["synth:ci:missing"],
-  "forbid_decisions": ["fail", "error"]
+  "forbid_decisions": ["fail", "error"],
+  "require_evaluated_dimensions": true
 }

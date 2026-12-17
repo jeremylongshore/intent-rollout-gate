@@ -86,12 +86,14 @@ Configure `ROLLOUT_VERIFICATION_POLICY_JSON` in the protected caller independent
 of that artifact. The rollout policy identifies the gates required for this release.
 
 ```yaml
-- uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8
+- uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
   id: gate
   with:
     bundle-path: evidence/signed-rows.json
     verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
     policy-path: tests/rollout-policy.json
+    expected-commit-sha: ${{ github.sha }}
+    require-revision-binding: 'true'
 ```
 
 Test the new producer and caller together before replacing an immutable v0 pin.
@@ -105,16 +107,16 @@ A tag release signs dashboard evidence after the namespace checks. Distribution 
 Signature verification proves who produced a row and that the row is
 internally consistent. It does not prove the row is about this release: a
 valid, passing row from an older revision, or about other bytes, authenticates
-just as well. Two inputs close that gap. They ship in `v1.2.0`. The Action
-commit pinned elsewhere in this README is the v1.1.0 release, which predates
-them, so use `v1.2.0` or later for anything in this section.
+just as well. Two inputs close that gap. They ship in `v1.2.0`, the release
+the Action commit pinned in this README names; an earlier Action does not
+accept them.
 
 ```yaml
 - name: Digest the artifact this workflow is about to release
   id: artifact
   run: echo "digest=sha256:$(sha256sum dist/package.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
-- uses: jeremylongshore/intent-rollout-gate@v1.2.0 # or the commit that tag names
+- uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
   with:
     bundle-path: evidence/signed-rows.json
     verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
@@ -205,15 +207,20 @@ Use the [reusable release gate](docs/release-gate.md) to authenticate signed
 evidence uploaded by a producer in the same workflow run. It checks each row
 against your protected signer policy and expected source commit before
 reporting the rollout decision. The [caller example](docs/examples/release.yml)
-shows the job dependency and inputs. To enable scoped receipt policies, pin a
-workflow revision whose internal Action pin is `06210a4611bc6fcb403f9869fcee67525c8d34f8`.
+shows the job dependency and inputs. Workflow revisions whose internal Action
+pin is `06210a4611bc6fcb403f9869fcee67525c8d34f8` (v1.1.0) support scoped receipt
+policies. Revisions whose internal pin is
+`a04758ecbabf19d345193dfb83986c641f53c102` (v1.2.0) also pass the expected
+source commit to the Action's own revision binding, accept an optional
+`expected-artifact-digests` input, and accept `require_evaluated_dimensions`
+in the release policy.
 
 For generic report promotion, make the report and its lineage evidence one
 explicit hand-off. The report file is kept unsigned and local; the Evidence
 Bundle row is the attested statement about those exact bytes:
 
 ```yaml
-      - uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8
+      - uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
         id: promotion
         with:
           bundle-path: evidence/signed-promotion-rows.json
@@ -242,7 +249,7 @@ requires the lineage gate.
   "allow_unknown_gates": true,
   "forbid_providers": ["stub"],
   "require_ground_truth": true,
-  "require_evaluated_dimensions": false
+  "require_evaluated_dimensions": true
 }
 ```
 
@@ -258,7 +265,8 @@ in every earlier release. Set it to `true` in a production release policy: a
 gate that ran and skipped everything is not evidence. The policy schema is
 closed, so the v1.1.0 Action and earlier refuse a policy that carries this
 field; add it when the caller pins `v1.2.0` or later. This repository's own
-dogfood policy sets it.
+dogfood policy and the policies its release-gate self-test passes to
+`release-gate-v1.yml` set it.
 `forbid_providers` (default `["stub"]`) by default blocks a row whose
 `predicate.metadata.provider` is listed, and `require_ground_truth` (default
 `true`) by default blocks a row whose `predicate.metadata.ground_truth` is `false`, as

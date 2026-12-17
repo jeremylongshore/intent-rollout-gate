@@ -57,10 +57,16 @@ A required gate must not count as satisfied when it evaluated nothing. That
 rule is the policy field `require_evaluated_dimensions` in
 `@intentsolutions/rollout-gate` 2.4.0 (default `false` through 2.x). Every
 first-party production policy here sets it to `true`
-(`tests/fixtures/dogfood-policy.json`); do not remove it, and add it to any new
-first-party policy. The fixtures under `tests/fixtures/release-gate/` do not
-carry it while `release-gate-v1.yml` pins an Action older than v1.2.0, whose
-closed policy schema refuses the field.
+(`tests/fixtures/dogfood-policy.json`, and the `scoped-policy.json` and
+`missing-gate-policy.json` fixtures that the self-test passes to
+`release-gate-v1.yml`, which pins the v1.2.0 Action); do not remove it, and
+add it to any new first-party policy. `tests/fixtures/release-gate/policy.json`
+does not carry it: the legacy `release-gate.yml` delegates it to the immutable
+v1.0.0 workflow, whose Action's closed policy schema refuses the field.
+
+`release-gate-v1.yml` passes the resolved expected source commit to the Action
+(`expected-commit-sha` with `require-revision-binding: 'true'`) and keeps its
+own shell binding step after the Action. Keep both.
 
 When a required policy pattern matches a `j-rig:local:*` row, the shell also
 checks the additive `j-rig/skill-promotion/v1` producer contract: run and

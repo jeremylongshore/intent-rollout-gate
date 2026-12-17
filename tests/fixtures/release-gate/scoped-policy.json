@@ -1,5 +1,6 @@
 {
   "required_gates": ["synth:ci:synth-gate-1"],
   "descriptive_metadata_gates": ["synth:ci:synth-gate-1"],
-  "allow_unknown_gates": false
+  "allow_unknown_gates": false,
+  "require_evaluated_dimensions": true
 }

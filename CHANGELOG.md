@@ -13,6 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
+### Changed
+
+- This repository's own pins of its Action move from the v1.1.0 commit
+  `06210a4` to the released v1.2.0 commit
+  `a04758ecbabf19d345193dfb83986c641f53c102`: the reusable
+  `release-gate-v1.yml`, the release-gate self-test, and the README examples.
+  The caller example in `docs/examples/release.yml` still pins workflow commit
+  `66825d1` until a release contains this workflow revision.
+- `release-gate-v1.yml` resolves the expected source revision before the
+  Action and passes it as `expected-commit-sha` with
+  `require-revision-binding: 'true'`, so the released Action refuses a row for
+  another revision. Its own shell binding step stays after the Action. A new
+  optional `expected-artifact-digests` input is passed through to the Action,
+  with `require-artifact-binding` set only when it is supplied. Existing inputs
+  keep their meaning and defaults.
+- The release-gate self-test policies passed to `release-gate-v1.yml` set
+  `require_evaluated_dimensions: true`. The self-test also proves the pinned
+  Action refuses authentic rows for another revision, an artifact-bound call
+  allows, and the workflow wires the revision into the Action.
+
 ## [1.2.0] - 2026-12-16
 
 A corrective release. Prepared on 2026-12-16; the
