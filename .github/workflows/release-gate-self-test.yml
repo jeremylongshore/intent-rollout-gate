@@ -162,7 +162,7 @@ jobs:
 
       - name: Supply an unsigned bundle to the released verifier in report-only mode
         id: unsigned
-        uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
+        uses: jeremylongshore/intent-rollout-gate@4a37d448ba30b02ac68b23032131df11c399cbb8 # v1.3.0
         continue-on-error: true
         with:
           bundle-path: tests/fixtures/evidence/allow-bundle.json
@@ -185,7 +185,7 @@ jobs:
 
       - name: Supply authentic rows for another revision to the released verifier
         id: other-revision
-        uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
+        uses: jeremylongshore/intent-rollout-gate@4a37d448ba30b02ac68b23032131df11c399cbb8 # v1.3.0
         continue-on-error: true
         with:
           bundle-path: tests/fixtures/release-gate/signed-rows.json
