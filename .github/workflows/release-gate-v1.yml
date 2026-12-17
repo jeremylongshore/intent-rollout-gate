@@ -20,6 +20,11 @@ on:
         description: Path to the release policy JSON in the calling repository.
         required: true
         type: string
+      expected-artifact-digests:
+        description: Optional JSON object from protected caller configuration mapping exact gate IDs to the sha256:<64 hex> digest each must have evaluated. When supplied, the Action requires artifact binding. Empty (the default) leaves rows unbound to an artifact digest.
+        required: false
+        type: string
+        default: ""
       fail-on-block:
         description: Set false to report policy blocks. Authentication or source binding failure always fails the job.
         required: false
@@ -66,13 +71,32 @@ jobs:
           path: ${{ runner.temp }}/signed-release-input
           merge-multiple: true
 
+      - name: Resolve the expected source revision
+        id: expected
+        env:
+          EXPECTED: ${{ inputs.expected-source-commit }}
+        run: |
+          set -euo pipefail
+          expected="${EXPECTED:-$(git rev-parse --verify 'HEAD^{commit}')}"
+          if [[ ! "$expected" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Expected a full source commit from protected release configuration"
+            exit 1
+          fi
+          echo "commit=$expected" >> "$GITHUB_OUTPUT"
+
       - name: Authenticate signed rows and evaluate the release policy
         id: gate
-        uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8 # signed Action with scoped receipt policy
+        uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
         with:
           bundle-path: ${{ runner.temp }}/signed-release-input/signed-rows.json
           verification-policy-json: ${{ inputs.verification-policy-json }}
           policy-path: ${{ inputs.policy-path }}
+          # The Action binds every row to this revision; the next step binds
+          # it again, independently, before any decision leaves this job.
+          expected-commit-sha: ${{ steps.expected.outputs.commit }}
+          require-revision-binding: "true"
+          expected-artifact-digests: ${{ inputs.expected-artifact-digests }}
+          require-artifact-binding: ${{ inputs.expected-artifact-digests != '' && 'true' || 'false' }}
           fail-on-block: ${{ inputs.fail-on-block && 'true' || 'false' }}
 
       - name: Bind authenticated rows to the reviewed source revision

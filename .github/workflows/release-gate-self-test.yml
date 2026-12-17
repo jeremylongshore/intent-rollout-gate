@@ -58,6 +58,19 @@ jobs:
       verification-policy-json: >-
         {"kind":"key","keyHint":"synthetic-key","publicKeyPem":"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqViSWASLJIXRSlZnWsJOQNYJvQKG\nAB/nKzBG3bSXPw4sdnM+MeI4LMJhQLSXzWUdjoLoy+Qk9fVK8Pzg3q/mCw==\n-----END PUBLIC KEY-----\n","status":"active","notBefore":"2020-01-01T00:00:00Z","notAfter":"2099-01-01T00:00:00Z","requireInclusion":false}
 
+  signed-artifact-bound:
+    needs: signed-fixture
+    uses: ./.github/workflows/release-gate-v1.yml
+    with:
+      signed-artifact-id: ${{ needs.signed-fixture.outputs.artifact-id }}
+      policy-path: tests/fixtures/release-gate/scoped-policy.json
+      expected-source-commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      # The digest the synthetic gate evaluated; the Action requires it.
+      expected-artifact-digests: '{"synth:ci:synth-gate-1":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+      # Offline fixture key, pinned independently from the supplied archive.
+      verification-policy-json: >-
+        {"kind":"key","keyHint":"synthetic-key","publicKeyPem":"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqViSWASLJIXRSlZnWsJOQNYJvQKG\nAB/nKzBG3bSXPw4sdnM+MeI4LMJhQLSXzWUdjoLoy+Qk9fVK8Pzg3q/mCw==\n-----END PUBLIC KEY-----\n","status":"active","notBefore":"2020-01-01T00:00:00Z","notAfter":"2099-01-01T00:00:00Z","requireInclusion":false}
+
   no-ship:
     needs: signed-fixture
     uses: ./.github/workflows/release-gate-v1.yml
@@ -85,13 +98,31 @@ jobs:
           wf=.github/workflows/release-gate-v1.yml
           guard="$RUNNER_TEMP/signed-mode-inputs.sh"
           yq -e '.jobs["signed-gate"].steps[] | select(.name == "Require a single caller artifact and independent signer policy") | .run' "$wf" > "$guard"
-          yq -o=json '.' "$wf" | jq -e '
+          # The Action must receive the resolved revision, not a literal or a row value.
+          yq -o=json '.' "$wf" | jq -e --arg dollar '$' '
             (.jobs | keys == ["signed-gate"]) and
             (.jobs["signed-gate"] | has("if") | not) and
             ([.jobs["signed-gate"].steps[] | select(.uses? | strings | startswith("actions/download-artifact@"))
               | .with | keys] == [["artifact-ids","merge-multiple","path"]]) and
             (.on.workflow_call.inputs | .["signed-artifact-id"].required and
-              .["verification-policy-json"].required and (has("gate-commands") | not))'
+              .["verification-policy-json"].required and (has("gate-commands") | not)) and
+            ([.jobs["signed-gate"].steps[] | select(.id? == "gate") | .with
+              | (.["expected-commit-sha"] == $dollar + "{{ steps.expected.outputs.commit }}")
+                and (.["require-revision-binding"] == "true")] == [true])'
+          resolve="$RUNNER_TEMP/signed-mode-expected.sh"
+          yq -e '.jobs["signed-gate"].steps[] | select(.name == "Resolve the expected source revision") | .run' "$wf" > "$resolve"
+          resolved="$RUNNER_TEMP/expected-commit"
+          GITHUB_OUTPUT="$resolved" EXPECTED=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb bash "$resolve"
+          grep -Fxq 'commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' "$resolved"
+          : > "$resolved"
+          GITHUB_OUTPUT="$resolved" EXPECTED="" bash "$resolve"
+          grep -Fxq "commit=$(git rev-parse HEAD)" "$resolved"
+          for bad in BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB bbbbbbb "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb "; do
+            if GITHUB_OUTPUT=/dev/null EXPECTED="$bad" bash "$resolve" > /dev/null; then
+              echo "::error::accepted an expected revision that is not a full lowercase commit"
+              exit 1
+            fi
+          done
           ARTIFACT_ID=1 TRUST=fixture bash "$guard"
           while IFS='|' read -r id policy; do
             if ARTIFACT_ID="$id" TRUST="$policy" bash "$guard" > /dev/null; then
@@ -131,7 +162,7 @@ jobs:
 
       - name: Supply an unsigned bundle to the released verifier in report-only mode
         id: unsigned
-        uses: jeremylongshore/intent-rollout-gate@06210a4611bc6fcb403f9869fcee67525c8d34f8 # signed Action with scoped receipt policy
+        uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
         continue-on-error: true
         with:
           bundle-path: tests/fixtures/evidence/allow-bundle.json
@@ -152,23 +183,50 @@ jobs:
             exit 1
           fi
 
+      - name: Supply authentic rows for another revision to the released verifier
+        id: other-revision
+        uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
+        continue-on-error: true
+        with:
+          bundle-path: tests/fixtures/release-gate/signed-rows.json
+          policy-path: tests/fixtures/release-gate/scoped-policy.json
+          expected-commit-sha: cccccccccccccccccccccccccccccccccccccccc
+          require-revision-binding: "true"
+          fail-on-block: "false"
+          verification-policy-json: >-
+            {"kind":"key","keyHint":"synthetic-key","publicKeyPem":"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqViSWASLJIXRSlZnWsJOQNYJvQKG\nAB/nKzBG3bSXPw4sdnM+MeI4LMJhQLSXzWUdjoLoy+Qk9fVK8Pzg3q/mCw==\n-----END PUBLIC KEY-----\n","status":"active","notBefore":"2020-01-01T00:00:00Z","notAfter":"2099-01-01T00:00:00Z","requireInclusion":false}
+
+      - name: Assert the released Action refuses another revision after authentication
+        env:
+          STATUS: ${{ steps.other-revision.outputs.verification-status }}
+          DECISION: ${{ steps.other-revision.outputs.decision }}
+          REASONS: ${{ steps.other-revision.outputs.reasons }}
+        run: |
+          set -euo pipefail
+          [[ "$STATUS" == verified && "$DECISION" == block ]]
+          [[ "$REASONS" == *"has commit_sha bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, not the expected release commit cccccccccccccccccccccccccccccccccccccccc (expected-commit-sha)"* ]]
+
   assert:
     name: Assert both decisions
-    needs: [signed-ship, no-ship, legacy-ship, legacy-no-ship]
+    needs:
+      [signed-ship, signed-artifact-bound, no-ship, legacy-ship, legacy-no-ship]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Assert signed allow and the missing required gate
+      - name: Assert signed allow, artifact-bound allow and the missing required gate
         env:
           LEGACY_ALLOW: ${{ needs.legacy-ship.outputs.decision }}
           LEGACY_BLOCK: ${{ needs.legacy-no-ship.outputs.decision }}
           SIGNED_DECISION: ${{ needs.signed-ship.outputs.decision }}
           SIGNED_REASONS: ${{ needs.signed-ship.outputs.reasons }}
+          BOUND_DECISION: ${{ needs.signed-artifact-bound.outputs.decision }}
+          BOUND_REASONS: ${{ needs.signed-artifact-bound.outputs.reasons }}
           NO_SHIP_DECISION: ${{ needs.no-ship.outputs.decision }}
           NO_SHIP_REASONS: ${{ needs.no-ship.outputs.reasons }}
         run: |
           set -euo pipefail
           [[ "$LEGACY_ALLOW" == allow && "$LEGACY_BLOCK" == block ]]
           [[ "$SIGNED_DECISION" == "allow" && "$SIGNED_REASONS" == "[]" ]]
+          [[ "$BOUND_DECISION" == "allow" && "$BOUND_REASONS" == "[]" ]]
           [[ "$NO_SHIP_DECISION" == "block" ]]
           [[ "$NO_SHIP_REASONS" == *"synth:ci:missing"* ]]

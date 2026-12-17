@@ -21,8 +21,14 @@ row to the expected source revision before exposing an allow decision.
    Pin the reusable workflow to a reviewed commit containing the signed-only
    interface. The example pins workflow commit `66825d1b3bcff92dc8556bcd31c6de00cbe63ae7`.
    Its `descriptive_metadata_gates` support comes from
-   Action commit `06210a4611bc6fcb403f9869fcee67525c8d34f8` inside the workflow. Earlier
+   Action commit `06210a4611bc6fcb403f9869fcee67525c8d34f8` (v1.1.0) inside the workflow. Earlier
    workflow revisions invoking the v1.0.0 Action reject this policy field.
+   Workflow revisions whose internal Action pin is
+   `a04758ecbabf19d345193dfb83986c641f53c102` (v1.2.0) add the Action's own
+   revision binding, the optional `expected-artifact-digests` input and the
+   `require_evaluated_dimensions` policy field. The example moves to such a
+   revision once a release contains it; until then, pin a reviewed `main`
+   commit that carries it if you need those.
 4. Protect downstream deployment with a successful job dependency and
    `needs.release-gate.outputs.decision == 'allow'`.
 
@@ -32,6 +38,7 @@ row to the expected source revision before exposing an allow decision.
 | `verification-policy-json` | Required. Independent signer policy JSON. |
 | `policy-path` | Required. Path to the rollout policy JSON in the caller checkout. |
 | `expected-source-commit` | Optional. Exact lowercase 40-character commit from protected caller configuration for an independently versioned source. Defaults to the checked-out release commit, including peeled tags. |
+| `expected-artifact-digests` | Optional, from v1.2.0 workflow revisions. JSON object from protected caller configuration mapping exact gate IDs to the `sha256:<64 hex>` digest each must have evaluated. When supplied, the Action requires artifact binding. A mismatch is a block decision, reported like a policy block under `fail-on-block: false`. Empty (the default) leaves rows unbound to an artifact digest. |
 | `fail-on-block` | Defaults to true. Set false to inspect an authenticated policy block without failing the job. Authentication and source-binding failures still fail the job. |
 
 The pinned [artifact downloader][download] lists artifacts in the runner's
@@ -47,11 +54,15 @@ available under its original artifact ID.
 
 ## Release binding in the Action
 
-The workflow above binds every authenticated row to the expected source
-revision in its own step, because the Action it pins (the v1.1.0 release)
-predates the Action's binding inputs. From `v1.2.0` the Action carries the
-binding itself, for callers that invoke it directly and for this workflow once
-its Action pin moves to that release:
+From workflow revisions that pin the v1.2.0 Action, the workflow resolves the
+expected source revision once (`expected-source-commit`, or the checked-out
+release commit) and passes it to the Action as `expected-commit-sha` with
+`require-revision-binding: 'true'`, so the released Action refuses a row for
+another revision before the policy decision. The workflow's own step then
+binds every authenticated row to the expected revision a second time, so the
+binding does not rest on one implementation. `expected-artifact-digests`, when
+the caller supplies it, is passed through with `require-artifact-binding:
+'true'`. Callers that invoke the Action directly use these inputs:
 
 | Action input | Effect |
 | --- | --- |
@@ -87,9 +98,12 @@ New adopters can select the signed-only path independently of legacy callers.
 ## Verify the integration
 
 The [workflow self-test][test] calls the reusable workflow with pre-signed
-synthetic rows and checks both an allow and a named missing-gate block. It
-also exercises rejected inputs, unsigned evidence in report-only mode, and a
-valid signature for a stale source commit.
+synthetic rows and checks an allow, an allow with the artifact digest bound,
+and a named missing-gate block. It also exercises rejected inputs, unsigned
+evidence in report-only mode, a valid signature for a stale source commit,
+and the pinned Action refusing authentic rows for another revision. It checks
+that the workflow passes the resolved revision to the Action with
+`require-revision-binding` set.
 
 [download]: https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L67-L138
 [legacy]: https://github.com/jeremylongshore/intent-rollout-gate/blob/cd711f9096781655166f9867dc83784063758ca5/docs/release-gate.md
