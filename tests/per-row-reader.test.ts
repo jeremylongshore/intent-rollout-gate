@@ -317,3 +317,66 @@ describe("a malformed row", () => {
     expect(reasons().join(" ")).not.toContain("not valid for this kernel");
   });
 });
+
+// @intentsolutions/rollout-gate 2.5.0 reads rows the same way and, compared
+// with 2.4.0, decides `allow` for exactly two inputs that used to block: a
+// not-valid row for a gate the policy does not require, and a statement of
+// another predicate type, each beside valid passing required gates. This
+// Action removes both kinds before it delegates and blocks with its own
+// reason, so through the Action they still block. Each test first pins that
+// the bundled package alone would allow the full input, then proves the
+// Action blocks it, so a later change to either side fails here.
+describe("inputs the bundled decision package alone would allow", () => {
+  const policy = { required_gates: [GATE], allow_unknown_gates: true };
+  let actual: typeof import("@intentsolutions/rollout-gate");
+  beforeEach(async () => {
+    actual = await vi.importActual("@intentsolutions/rollout-gate");
+    inputs.set("policy-json", JSON.stringify(policy));
+  });
+
+  it("a not-valid row for a gate the policy does not require still blocks", async () => {
+    const valid = row();
+    const rows = [valid, row(UNKNOWN.gate_decision![0], OTHER_GATE)];
+    expect(actual.decideAuthenticated(rows, policy).decision).toBe("allow");
+    expect(actual.decide(rows, policy).decision).toBe("allow");
+
+    await runVerified(writeSigned(rows));
+    expect(outputs.get("verification-status")).toBe("verified");
+    expect(outputs.get("decision")).toBe("block");
+    expect(reasons()).toEqual([
+      "row 1 is not valid for this kernel: predicate.gate_decision (UNKNOWN_VALUE) holds a value this kernel does not know; the row is not covered and never a pass",
+    ]);
+    expect(decidedRows(decideAuthenticated)).toEqual([valid]);
+  });
+
+  it("a statement of another predicate type still blocks", async () => {
+    const valid = row();
+    const rows = [valid, otherPredicate()];
+    expect(actual.decideAuthenticated(rows, policy).decision).toBe("allow");
+    expect(actual.decide(rows, policy).decision).toBe("allow");
+
+    await runVerified(writeSigned(rows));
+    expect(outputs.get("verification-status")).toBe("verified");
+    expect(outputs.get("decision")).toBe("block");
+    expect(reasons()).toEqual([
+      `row 1 is a statement of another predicate type '${OTHER_PREDICATE}': it is kept, not interpreted, not covered, and never a pass`,
+    ]);
+    expect(decidedRows(decideAuthenticated)).toEqual([valid]);
+  });
+
+  it("both, on the raw compatibility path, still block", async () => {
+    const valid = row();
+    const rows = [
+      valid,
+      row(UNKNOWN.advisory_severity![0], OTHER_GATE),
+      otherPredicate(),
+    ];
+    expect(actual.decide(rows, policy).decision).toBe("allow");
+
+    writeRaw(rows);
+    await run();
+    expect(outputs.get("decision")).toBe("block");
+    expect(reasons()).toHaveLength(2);
+    expect(decidedRows(decide)).toEqual([valid]);
+  });
+});

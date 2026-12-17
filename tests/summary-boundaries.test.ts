@@ -20,11 +20,13 @@ describe("untrusted summary display values cannot create Markdown structure", ()
         rows: [
           {
             index: 0,
+            status: "valid",
             gate_id: hostile,
             gate_decision: "fail",
             valid: true,
             blocking: true,
             reasons: [hostile],
+            detail: null,
           },
         ],
       },

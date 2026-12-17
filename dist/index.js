@@ -51145,7 +51145,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/.pnpm/@intentsolutions+rollout-gate@2.4.0/node_modules/@intentsolutions/rollout-gate/dist/index.js
+// node_modules/.pnpm/@intentsolutions+rollout-gate@2.5.0/node_modules/@intentsolutions/rollout-gate/dist/index.js
 var __create2 = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -58563,6 +58563,53 @@ var GateResultV1ReaderSchema = external_exports.object({
   coverage_detail: external_exports.array(external_exports.object(CoverageDimensionDetailSchema.shape)).optional()
 }).superRefine(checkGateResultV1Invariants);
 var GATE_RESULT_V1_URI = "https://evals.intentsolutions.io/gate-result/v1";
+var GateResultV1OpenValuesSchema = external_exports.object({
+  ...gateResultV1Shape,
+  gate_decision: external_exports.string(),
+  advisory_severity: external_exports.string().optional(),
+  replay_fidelity_level: external_exports.string().optional(),
+  coverage: external_exports.object(CoverageSchema.shape),
+  coverage_detail: external_exports.array(external_exports.object({ ...CoverageDimensionDetailSchema.shape, status: external_exports.string() })).optional()
+});
+function malformed(error63) {
+  return {
+    status: "malformed",
+    findings: error63.issues.map((issue3) => ({
+      rule: "MALFORMED",
+      path: issue3.path.filter((p) => typeof p !== "symbol"),
+      message: issue3.message
+    }))
+  };
+}
+function readGateResultV1Row(input2) {
+  const open3 = GateResultV1OpenValuesSchema.safeParse(input2);
+  if (!open3.success)
+    return malformed(open3.error);
+  const unknown2 = [];
+  const check2 = (known, value, path) => {
+    if (value !== void 0 && !known.includes(value)) {
+      unknown2.push({
+        rule: "UNKNOWN_VALUE",
+        path,
+        message: `"${value}" is not a value this reader knows. The row is kept and is not valid.`
+      });
+    }
+  };
+  check2(GateDecisionSchema.options, open3.data.gate_decision, ["gate_decision"]);
+  check2(AdvisorySeveritySchema.options, open3.data.advisory_severity, ["advisory_severity"]);
+  check2(ReplayFidelityLevelSchema.options, open3.data.replay_fidelity_level, [
+    "replay_fidelity_level"
+  ]);
+  open3.data.coverage_detail?.forEach((detail, i) => {
+    check2(CoverageDimensionStatusSchema.options, detail.status, ["coverage_detail", i, "status"]);
+  });
+  if (unknown2.length > 0)
+    return { status: "not_valid", findings: unknown2 };
+  const row = GateResultV1ReaderSchema.safeParse(input2);
+  if (!row.success)
+    return malformed(row.error);
+  return { status: "valid", row: row.data, findings: [] };
+}
 var SigningModeSchema = external_exports.enum([
   "sigstore_staging",
   "rekor_production",
@@ -58631,6 +58678,58 @@ var EvidenceStatementReaderSchema = external_exports.object({
 }).strict().superRefine(checkEvidenceStatementInvariants);
 var EvidenceBundlePayloadSchema = external_exports.array(EvidenceStatementSchema);
 var EvidenceBundlePayloadReaderSchema = external_exports.array(EvidenceStatementReaderSchema);
+var StatementEnvelopeSchema = external_exports.object({
+  _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE),
+  subject: external_exports.array(InTotoSubjectSchema).min(1),
+  predicateType: external_exports.string(),
+  predicate: external_exports.unknown(),
+  extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
+function malformedStatement(index, error63) {
+  return {
+    index,
+    status: "malformed",
+    findings: error63.issues.map((issue3) => ({
+      rule: "MALFORMED",
+      path: issue3.path.filter((p) => typeof p !== "symbol"),
+      message: issue3.message
+    }))
+  };
+}
+function readStatement(input2, index) {
+  const envelope = StatementEnvelopeSchema.safeParse(input2);
+  if (!envelope.success)
+    return malformedStatement(index, envelope.error);
+  const predicateType = envelope.data.predicateType;
+  if (predicateType !== GATE_RESULT_V1_URI) {
+    return { index, status: "other_predicate", predicate_type: predicateType, findings: [] };
+  }
+  const row = readGateResultV1Row(envelope.data.predicate);
+  if (row.status !== "valid") {
+    return {
+      index,
+      status: row.status,
+      predicate_type: predicateType,
+      findings: row.findings.map((f) => ({ ...f, path: ["predicate", ...f.path] }))
+    };
+  }
+  const statement = EvidenceStatementReaderSchema.safeParse(input2);
+  if (!statement.success) {
+    return { ...malformedStatement(index, statement.error), predicate_type: predicateType };
+  }
+  return {
+    index,
+    status: "valid",
+    predicate_type: predicateType,
+    statement: statement.data,
+    findings: []
+  };
+}
+function readEvidenceBundlePayload(input2) {
+  if (!Array.isArray(input2))
+    return { status: "malformed", rows: [] };
+  return { status: "read", rows: input2.map((row, index) => readStatement(row, index)) };
+}
 var PipelineSideEnum = external_exports.enum(["client", "server", "ci", "sandbox", "local"]);
 function checkSecondaryInvariants(stmt, ctx) {
   const subject0 = stmt.subject[0];
@@ -58658,6 +58757,44 @@ var LegacyBundleContainerSchema = external_exports.object({
   bundle_format: external_exports.literal("json-array"),
   rows: external_exports.array(EvidenceStatementReaderSchema2)
 }).strict();
+function readStatementRows(rows) {
+  return readEvidenceBundlePayload(rows).rows.map((read) => {
+    if (read.status !== "valid") {
+      return {
+        index: read.index,
+        status: read.status,
+        ...read.predicate_type === void 0 ? {} : { predicate_type: read.predicate_type },
+        findings: read.findings
+      };
+    }
+    const check2 = EvidenceStatementReaderSchema2.safeParse(rows[read.index]);
+    if (!check2.success) {
+      return {
+        index: read.index,
+        status: "malformed",
+        predicate_type: read.predicate_type,
+        findings: check2.error.issues.map((issue3) => ({
+          rule: "MALFORMED",
+          path: issue3.path.filter((p) => typeof p !== "symbol"),
+          message: issue3.message
+        }))
+      };
+    }
+    return {
+      index: read.index,
+      status: "valid",
+      predicate_type: read.predicate_type,
+      statement: check2.data,
+      findings: []
+    };
+  });
+}
+function describeStatementRead(read) {
+  if (read.status === "other_predicate") {
+    return `statement of another predicate type '${String(read.predicate_type)}' (kept, not interpreted)`;
+  }
+  return read.findings.map((f) => `${f.path.join(".") || "<root>"}: ${f.message}`).join("; ");
+}
 var nonempty = external_exports.string().min(1);
 var toolMatcherShape = { tool: nonempty, input_contains: nonempty.optional() };
 function omitUndefined(value) {
@@ -59392,7 +59529,7 @@ function parsePolicy(json2) {
 }
 function parseBundle(input2) {
   if (Array.isArray(input2)) {
-    return { form: "array", formError: null, rows: input2.map(validateRow) };
+    return { form: "array", formError: null, rows: readRows(input2) };
   }
   if (input2 !== null && typeof input2 === "object" && "bundle_format" in input2) {
     const fmt = input2.bundle_format;
@@ -59407,7 +59544,7 @@ function parseBundle(input2) {
     if (!Array.isArray(rows)) {
       return { form: "malformed", formError: "bundle.rows must be an array", rows: [] };
     }
-    return { form: "container", formError: null, rows: rows.map(validateRow) };
+    return { form: "container", formError: null, rows: readRows(rows) };
   }
   return {
     form: "malformed",
@@ -59415,13 +59552,17 @@ function parseBundle(input2) {
     rows: []
   };
 }
-function validateRow(raw, index) {
-  const check2 = EvidenceStatementReaderSchema2.safeParse(raw);
-  if (check2.success) {
-    return { index, statement: check2.data, error: null };
-  }
-  const message = check2.error.issues.map((i) => `${i.path.join(".") || "<root>"}: ${i.message}`).join("; ");
-  return { index, statement: null, error: message };
+function readRows(input2) {
+  return readStatementRows(input2).map((read) => ({
+    index: read.index,
+    status: read.status,
+    statement: read.statement ?? null,
+    claimed_gate_id: read.status === "not_valid" ? claimedGateId(input2[read.index]) : null,
+    error: read.statement ? null : describeStatementRead(read)
+  }));
+}
+function claimedGateId(raw) {
+  return raw.predicate.gate_id;
 }
 function decide(bundle, policy) {
   return evaluatePolicy(bundle, policy, "raw");
@@ -59465,105 +59606,141 @@ function evaluatePolicy(bundle, policy, evidenceSource) {
       evaluated: { required_gates: [], rows: [] }
     };
   }
-  const patterns = resolved.required_gates.map((p) => ({
-    pattern: p,
-    regex: patternToRegex(p)
-  }));
-  const forbidden = new Set(resolved.forbid_decisions);
-  const forbiddenProviders = new Set(resolved.forbid_providers);
-  const descriptiveMetadataGates = new Set(resolved.descriptive_metadata_gates);
+  const context = {
+    patterns: resolved.required_gates.map((p) => ({ pattern: p, regex: patternToRegex(p) })),
+    forbidden: new Set(resolved.forbid_decisions),
+    forbiddenProviders: new Set(resolved.forbid_providers),
+    descriptiveMetadataGates: new Set(resolved.descriptive_metadata_gates),
+    policy: resolved
+  };
   for (const row of parsed.rows) {
-    const rowReasons = [];
-    if (row.statement === null) {
-      rowReasons.push(`schema-invalid row at index ${row.index}: ${row.error ?? "unknown error"}`);
-      evaluatedRows.push({
-        index: row.index,
-        gate_id: null,
-        gate_decision: null,
-        valid: false,
-        blocking: true,
-        reasons: rowReasons
-      });
-      reasons.push(...rowReasons);
-      continue;
-    }
-    const gateId = row.statement.predicate.gate_id;
-    const gateDecision = row.statement.predicate.gate_decision;
-    if (forbidden.has(gateDecision)) {
-      rowReasons.push(
-        `forbidden decision '${gateDecision}' from gate '${gateId}' at index ${row.index}`
-      );
-    }
-    if (gateDecision === "advisory" && resolved.advisory_blocks) {
-      rowReasons.push(
-        `advisory decision from gate '${gateId}' at index ${row.index} blocks (advisory_blocks=true)`
-      );
-    }
-    const metadata = descriptiveMetadataGates.has(gateId) ? void 0 : row.statement.predicate.metadata;
-    const provider = metadata?.["provider"];
-    if (typeof provider === "string" && forbiddenProviders.has(provider)) {
-      rowReasons.push(
-        `forbidden provider '${provider}' on gate '${gateId}' at index ${row.index} (forbid_providers)`
-      );
-    }
-    if (resolved.require_ground_truth && metadata?.["ground_truth"] === false) {
-      rowReasons.push(
-        `gate '${gateId}' at index ${row.index} declares ground_truth=false (require_ground_truth=true)`
-      );
-    }
-    const matchesRequired = patterns.some((p) => p.regex.test(gateId));
-    if (!matchesRequired && !resolved.allow_unknown_gates) {
-      rowReasons.push(
-        `unknown gate '${gateId}' at index ${row.index} not allowed (allow_unknown_gates=false)`
-      );
-    }
-    evaluatedRows.push({
-      index: row.index,
-      gate_id: gateId,
-      gate_decision: gateDecision,
-      valid: true,
-      blocking: rowReasons.length > 0,
-      reasons: rowReasons
-    });
-    reasons.push(...rowReasons);
+    const evaluated = evaluateRow(row, context);
+    evaluatedRows.push(evaluated);
+    reasons.push(...evaluated.reasons);
   }
-  for (const { pattern, regex } of patterns) {
-    const matched = parsed.rows.filter(
-      (r) => r.statement !== null && regex.test(r.statement.predicate.gate_id)
-    );
-    const matchedIds = matched.map((r) => r.statement.predicate.gate_id);
-    if (matched.length === 0) {
-      evaluatedRequired.push({ pattern, status: "missing", matched_gate_ids: [] });
-      reasons.push(`required gate '${pattern}' missing from bundle`);
-      continue;
-    }
-    const nonPassing = matched.filter((r) => r.statement.predicate.gate_decision !== "pass");
-    if (nonPassing.length > 0) {
-      evaluatedRequired.push({ pattern, status: "not-passing", matched_gate_ids: matchedIds });
-      reasons.push(
-        `required gate '${pattern}' present but not passing (${nonPassing.map((r) => `'${r.statement.predicate.gate_id}'=${r.statement.predicate.gate_decision}`).join(", ")})`
-      );
-      continue;
-    }
-    if (resolved.require_evaluated_dimensions) {
-      const nothingEvaluated = matched.filter(
-        (r) => r.statement.predicate.coverage.dimensions_evaluated.length === 0
-      );
-      if (nothingEvaluated.length > 0) {
-        evaluatedRequired.push({ pattern, status: "not-passing", matched_gate_ids: matchedIds });
-        reasons.push(
-          `required gate '${pattern}' passed without evaluating any coverage dimension (${nothingEvaluated.map((r) => `'${r.statement.predicate.gate_id}'`).join(", ")})`
-        );
-        continue;
-      }
-    }
-    evaluatedRequired.push({ pattern, status: "pass", matched_gate_ids: matchedIds });
+  if (!parsed.rows.some((r) => r.status === "valid")) {
+    reasons.push("no valid gate-result/v1 row in bundle: nothing to attest a rollout on");
+  }
+  for (const { pattern, regex } of context.patterns) {
+    const evaluated = evaluateRequiredGate(pattern, regex, parsed.rows, resolved);
+    evaluatedRequired.push(evaluated.entry);
+    if (evaluated.reason !== null) reasons.push(evaluated.reason);
   }
   return {
     decision: reasons.length === 0 ? "allow" : "block",
     reasons,
     evaluated: { required_gates: evaluatedRequired, rows: evaluatedRows }
   };
+}
+function evaluateRow(row, context) {
+  if (row.statement === null) return evaluateUnreadRow(row, context);
+  const rowReasons = validRowReasons(row.index, row.statement, context);
+  return {
+    index: row.index,
+    status: row.status,
+    gate_id: row.statement.predicate.gate_id,
+    gate_decision: row.statement.predicate.gate_decision,
+    valid: true,
+    blocking: rowReasons.length > 0,
+    reasons: rowReasons,
+    detail: null
+  };
+}
+function evaluateUnreadRow(row, context) {
+  const rowReasons = [];
+  const detail = row.error ?? "unknown error";
+  if (row.status === "malformed") {
+    rowReasons.push(`schema-invalid row at index ${row.index}: ${detail}`);
+  } else if (row.claimed_gate_id !== null && !context.policy.allow_unknown_gates && !context.patterns.some((p) => p.regex.test(row.claimed_gate_id))) {
+    rowReasons.push(
+      `unknown gate '${row.claimed_gate_id}' at index ${row.index} not allowed (allow_unknown_gates=false); the row is not valid: ${detail}`
+    );
+  }
+  return {
+    index: row.index,
+    status: row.status,
+    gate_id: row.claimed_gate_id,
+    gate_decision: null,
+    valid: false,
+    blocking: rowReasons.length > 0,
+    reasons: rowReasons,
+    detail
+  };
+}
+function validRowReasons(index, statement, context) {
+  const { policy } = context;
+  const rowReasons = [];
+  const gateId = statement.predicate.gate_id;
+  const gateDecision = statement.predicate.gate_decision;
+  if (context.forbidden.has(gateDecision)) {
+    rowReasons.push(`forbidden decision '${gateDecision}' from gate '${gateId}' at index ${index}`);
+  }
+  if (gateDecision === "advisory" && policy.advisory_blocks) {
+    rowReasons.push(
+      `advisory decision from gate '${gateId}' at index ${index} blocks (advisory_blocks=true)`
+    );
+  }
+  const metadata = context.descriptiveMetadataGates.has(gateId) ? void 0 : statement.predicate.metadata;
+  const provider = metadata?.["provider"];
+  if (typeof provider === "string" && context.forbiddenProviders.has(provider)) {
+    rowReasons.push(
+      `forbidden provider '${provider}' on gate '${gateId}' at index ${index} (forbid_providers)`
+    );
+  }
+  if (policy.require_ground_truth && metadata?.["ground_truth"] === false) {
+    rowReasons.push(
+      `gate '${gateId}' at index ${index} declares ground_truth=false (require_ground_truth=true)`
+    );
+  }
+  const matchesRequired = context.patterns.some((p) => p.regex.test(gateId));
+  if (!matchesRequired && !policy.allow_unknown_gates) {
+    rowReasons.push(
+      `unknown gate '${gateId}' at index ${index} not allowed (allow_unknown_gates=false)`
+    );
+  }
+  return rowReasons;
+}
+function evaluateRequiredGate(pattern, regex, rows, policy) {
+  const matched = rows.filter(
+    (r) => r.statement !== null && regex.test(r.statement.predicate.gate_id)
+  );
+  const matchedIds = matched.map((r) => r.statement.predicate.gate_id);
+  const notValid = rows.filter((r) => r.claimed_gate_id !== null && regex.test(r.claimed_gate_id));
+  if (notValid.length > 0) {
+    return {
+      entry: {
+        pattern,
+        status: matched.length === 0 ? "missing" : "not-passing",
+        matched_gate_ids: matchedIds
+      },
+      reason: `required gate '${pattern}' not covered: not-valid row(s) at index ${notValid.map((r) => r.index).join(", ")} (an unknown value is never a pass)`
+    };
+  }
+  if (matched.length === 0) {
+    return {
+      entry: { pattern, status: "missing", matched_gate_ids: [] },
+      reason: `required gate '${pattern}' missing from bundle`
+    };
+  }
+  const nonPassing = matched.filter((r) => r.statement.predicate.gate_decision !== "pass");
+  if (nonPassing.length > 0) {
+    return {
+      entry: { pattern, status: "not-passing", matched_gate_ids: matchedIds },
+      reason: `required gate '${pattern}' present but not passing (${nonPassing.map((r) => `'${r.statement.predicate.gate_id}'=${r.statement.predicate.gate_decision}`).join(", ")})`
+    };
+  }
+  if (policy.require_evaluated_dimensions) {
+    const nothingEvaluated = matched.filter(
+      (r) => r.statement.predicate.coverage.dimensions_evaluated.length === 0
+    );
+    if (nothingEvaluated.length > 0) {
+      return {
+        entry: { pattern, status: "not-passing", matched_gate_ids: matchedIds },
+        reason: `required gate '${pattern}' passed without evaluating any coverage dimension (${nothingEvaluated.map((r) => `'${r.statement.predicate.gate_id}'`).join(", ")})`
+      };
+    }
+  }
+  return { entry: { pattern, status: "pass", matched_gate_ids: matchedIds }, reason: null };
 }
 function patternToRegex(pattern) {
   const escaped = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
@@ -59967,7 +60144,7 @@ var GateResultV1ReaderSchema2 = external_exports.object({
   coverage_detail: external_exports.array(external_exports.object(CoverageDimensionDetailSchema2.shape)).optional()
 }).superRefine(checkGateResultV1Invariants2);
 var GATE_RESULT_V1_URI3 = "https://evals.intentsolutions.io/gate-result/v1";
-var GateResultV1OpenValuesSchema = external_exports.object({
+var GateResultV1OpenValuesSchema2 = external_exports.object({
   ...gateResultV1Shape2,
   gate_decision: external_exports.string(),
   advisory_severity: external_exports.string().optional(),
@@ -59975,7 +60152,7 @@ var GateResultV1OpenValuesSchema = external_exports.object({
   coverage: external_exports.object(CoverageSchema2.shape),
   coverage_detail: external_exports.array(external_exports.object({ ...CoverageDimensionDetailSchema2.shape, status: external_exports.string() })).optional()
 });
-function malformed(error63) {
+function malformed2(error63) {
   return {
     status: "malformed",
     findings: error63.issues.map((issue3) => ({
@@ -59985,10 +60162,10 @@ function malformed(error63) {
     }))
   };
 }
-function readGateResultV1Row(input2) {
-  const open3 = GateResultV1OpenValuesSchema.safeParse(input2);
+function readGateResultV1Row2(input2) {
+  const open3 = GateResultV1OpenValuesSchema2.safeParse(input2);
   if (!open3.success)
-    return malformed(open3.error);
+    return malformed2(open3.error);
   const unknown2 = [];
   const check2 = (known, value, path) => {
     if (value !== void 0 && !known.includes(value)) {
@@ -60011,7 +60188,7 @@ function readGateResultV1Row(input2) {
     return { status: "not_valid", findings: unknown2 };
   const row = GateResultV1ReaderSchema2.safeParse(input2);
   if (!row.success)
-    return malformed(row.error);
+    return malformed2(row.error);
   return { status: "valid", row: row.data, findings: [] };
 }
 
@@ -60055,14 +60232,14 @@ var EvidenceStatementReaderSchema3 = external_exports.object({
 }).strict().superRefine(checkEvidenceStatementInvariants2);
 var EvidenceBundlePayloadSchema2 = external_exports.array(EvidenceStatementSchema3);
 var EvidenceBundlePayloadReaderSchema2 = external_exports.array(EvidenceStatementReaderSchema3);
-var StatementEnvelopeSchema = external_exports.object({
+var StatementEnvelopeSchema2 = external_exports.object({
   _type: external_exports.literal(IN_TOTO_STATEMENT_V1_TYPE2),
   subject: external_exports.array(InTotoSubjectSchema2).min(1),
   predicateType: external_exports.string(),
   predicate: external_exports.unknown(),
   extensions: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
 }).strict();
-function malformedStatement(index, error63) {
+function malformedStatement2(index, error63) {
   return {
     index,
     status: "malformed",
@@ -60073,15 +60250,15 @@ function malformedStatement(index, error63) {
     }))
   };
 }
-function readStatement(input2, index) {
-  const envelope = StatementEnvelopeSchema.safeParse(input2);
+function readStatement2(input2, index) {
+  const envelope = StatementEnvelopeSchema2.safeParse(input2);
   if (!envelope.success)
-    return malformedStatement(index, envelope.error);
+    return malformedStatement2(index, envelope.error);
   const predicateType = envelope.data.predicateType;
   if (predicateType !== GATE_RESULT_V1_URI3) {
     return { index, status: "other_predicate", predicate_type: predicateType, findings: [] };
   }
-  const row = readGateResultV1Row(envelope.data.predicate);
+  const row = readGateResultV1Row2(envelope.data.predicate);
   if (row.status !== "valid") {
     return {
       index,
@@ -60092,7 +60269,7 @@ function readStatement(input2, index) {
   }
   const statement = EvidenceStatementReaderSchema3.safeParse(input2);
   if (!statement.success) {
-    return { ...malformedStatement(index, statement.error), predicate_type: predicateType };
+    return { ...malformedStatement2(index, statement.error), predicate_type: predicateType };
   }
   return {
     index,
@@ -60102,10 +60279,10 @@ function readStatement(input2, index) {
     findings: []
   };
 }
-function readEvidenceBundlePayload(input2) {
+function readEvidenceBundlePayload2(input2) {
   if (!Array.isArray(input2))
     return { status: "malformed", rows: [] };
-  return { status: "read", rows: input2.map((row, index) => readStatement(row, index)) };
+  return { status: "read", rows: input2.map((row, index) => readStatement2(row, index)) };
 }
 
 // node_modules/.pnpm/@intentsolutions+core@0.14.0/node_modules/@intentsolutions/core/dist/validators/v1/judge-decision.js
@@ -61997,7 +62174,7 @@ function requireStatement(payload) {
       );
     return statement;
   }
-  const read = readGateResultV1Row(statement.predicate);
+  const read = readGateResultV1Row2(statement.predicate);
   if (read.status === "malformed")
     throw new VerificationFailure(
       "predicate-invalid",
@@ -62531,7 +62708,7 @@ function countKernelInvalidPredicates(bundle) {
       continue;
     }
     const predicate = row.predicate;
-    if (readGateResultV1Row(predicate).status === "malformed") {
+    if (readGateResultV1Row2(predicate).status === "malformed") {
       invalid += 1;
     }
   }
@@ -62541,7 +62718,7 @@ function readUncoveredRows(bundle) {
   const rows = bundleRows(bundle);
   if (rows === null) return [];
   const out = [];
-  for (const read of readEvidenceBundlePayload(rows).rows) {
+  for (const read of readEvidenceBundlePayload2(rows).rows) {
     if (read.status === "not_valid" || read.status === "other_predicate" && read.predicate_type !== ADVISORY_REFINER_PASS_URI)
       out.push({
         index: read.index,
