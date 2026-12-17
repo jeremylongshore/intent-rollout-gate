@@ -28,10 +28,12 @@ import {
   GATE_RESULT_V1_URI,
   SKILL_REFINER_PASS_V1_URI,
 } from "@intentsolutions/core";
+import { SkillRefinerPassV1Schema } from "@intentsolutions/core/validators/v1";
 import {
-  GateResultV1ReaderSchema,
-  SkillRefinerPassV1Schema,
-} from "@intentsolutions/core/validators/v1";
+  readGateResultV1Row,
+  type GateResultV1ReadFinding,
+} from "@intentsolutions/core/validators/v1/gate-result-v1";
+import { readEvidenceBundlePayload } from "@intentsolutions/core/validators/v1/evidence-statement";
 import { renderSummary, type RefinerAdvisoryRow } from "./summary";
 import { validateSkillPromotionBinding } from "./skill-promotion";
 import { phase, phaseAsync, VerificationFailure } from "./verification/failure";
@@ -561,20 +563,21 @@ function isRowOfType(row: unknown, uri: string): boolean {
 }
 
 /**
- * OPTIONAL kernel-side narrowing (cab3): run every consumed gate-result
- * predicate body through the canonical kernel Zod READER schema
- * (`GateResultV1ReaderSchema` from `@intentsolutions/core`): the rows were
- * produced by someone else, so a field added by a later kernel revision is not
- * a defect, while every known field is still checked. This is ADVISORY only —
- * it never changes the ship/no-ship decision (that stays 100% delegated to
- * `@intentsolutions/rollout-gate`). It exists so a structurally-malformed
- * predicate body that the decision package happens to tolerate is still
- * surfaced as a `core.warning`, keeping the kernel the single source of truth
- * for "what a valid gate-result/v1 body looks like".
+ * OPTIONAL kernel-side narrowing (cab3): read every consumed gate-result
+ * predicate body with the kernel per-row reader (`readGateResultV1Row` from
+ * `@intentsolutions/core`): the rows were produced by someone else, so a field
+ * added by a later kernel revision is not a defect, while every known field is
+ * still checked. This is ADVISORY only — it never changes the ship/no-ship
+ * decision (that stays 100% delegated to `@intentsolutions/rollout-gate`). It
+ * exists so a structurally-malformed predicate body that the decision package
+ * happens to tolerate is still surfaced as a `core.warning`, keeping the kernel
+ * the single source of truth for "what a valid gate-result/v1 body looks like".
  *
- * Returns the count of predicate bodies that fail kernel validation. Defensive
- * by design: any unexpected bundle shape yields 0 (never throws) so this
- * advisory pass can never break the fail-closed decision path.
+ * Returns the count of MALFORMED predicate bodies. A body the reader marks
+ * `not_valid` (an unknown value in a closed member) is not counted here: it is
+ * reported by {@link readUncoveredRows} and never covered. Defensive by
+ * design: any unexpected bundle shape yields 0 (never throws) so this advisory
+ * pass can never break the fail-closed decision path.
  */
 export function countKernelInvalidPredicates(bundle: unknown): number {
   const rows = bundleRows(bundle);
@@ -588,11 +591,85 @@ export function countKernelInvalidPredicates(bundle: unknown): number {
       continue; // not a gate-result/v1 row — not this validator's concern
     }
     const predicate = (row as { predicate?: unknown }).predicate;
-    if (!GateResultV1ReaderSchema.safeParse(predicate).success) {
+    if (readGateResultV1Row(predicate).status === "malformed") {
       invalid += 1;
     }
   }
   return invalid;
+}
+
+/**
+ * A Statement the kernel reader keeps but this gate cannot count (RFC 017 § 8):
+ * a gate-result/v1 row with a value this kernel does not know (`not_valid`), or
+ * a well-formed Statement of a predicate type this Action does not interpret
+ * (`other_predicate`; the advisory skill-refiner-pass/v1 type keeps its own
+ * handling and is not listed).
+ */
+export interface UncoveredRow {
+  index: number;
+  status: "not_valid" | "other_predicate";
+  predicateType: string | undefined;
+  findings: readonly GateResultV1ReadFinding[];
+}
+
+/**
+ * Read the bundle one Statement at a time with the kernel's
+ * `readEvidenceBundlePayload` and return the rows that are not covered. A
+ * malformed row is NOT returned: it keeps its existing fail-closed handling
+ * (a verification refusal on the enforcing path, a schema-invalid block from
+ * the delegated decision on the raw path). Never throws.
+ */
+export function readUncoveredRows(bundle: unknown): UncoveredRow[] {
+  const rows = bundleRows(bundle);
+  if (rows === null) return [];
+  const out: UncoveredRow[] = [];
+  for (const read of readEvidenceBundlePayload(rows).rows) {
+    if (
+      read.status === "not_valid" ||
+      (read.status === "other_predicate" &&
+        read.predicate_type !== ADVISORY_REFINER_PASS_URI)
+    )
+      out.push({
+        index: read.index,
+        status: read.status,
+        predicateType: read.predicate_type,
+        findings: read.findings,
+      });
+  }
+  return out;
+}
+
+/** A predicate type is echoed only when it looks like a plain URI. */
+const SHOWN_PREDICATE_TYPE = /^[A-Za-z0-9][A-Za-z0-9+.:/_~%#?=&-]{0,199}$/;
+
+/**
+ * The blocking reason for one uncovered row. It names the row, the member path
+ * and the kernel rule, never the unknown value itself: the value is evidence
+ * content, and this text reaches a public step summary.
+ */
+export function uncoveredReason(row: UncoveredRow): string {
+  if (row.status === "other_predicate") {
+    return (
+      `row ${row.index} is a statement of another predicate type ` +
+      `'${shown(row.predicateType, SHOWN_PREDICATE_TYPE)}': it is kept, not ` +
+      `interpreted, not covered, and never a pass`
+    );
+  }
+  const members = row.findings
+    .map((finding) => `${finding.path.join(".")} (${finding.rule})`)
+    .join(", ");
+  return (
+    `row ${row.index} is not valid for this kernel: ${members} holds a value ` +
+    `this kernel does not know; the row is not covered and never a pass`
+  );
+}
+
+/** The bundle without the given row indexes, in the same wire form. */
+function withoutRows(bundle: unknown, drop: ReadonlySet<number>): unknown {
+  const keep = (_row: unknown, index: number) => !drop.has(index);
+  if (Array.isArray(bundle)) return bundle.filter(keep);
+  const container = bundle as { rows: unknown[] };
+  return { ...container, rows: container.rows.filter(keep) };
 }
 
 /**
@@ -901,16 +978,30 @@ async function execute(
     }
 
     // OPTIONAL kernel-side narrowing (cab3) — ADVISORY, never blocking. Flags
-    // gate-result/v1 predicate bodies that the kernel Zod schema rejects so the
+    // gate-result/v1 predicate bodies the kernel reader finds malformed so the
     // kernel stays the single source of truth for body validity. The decision
     // itself is unaffected (still 100% delegated below).
     const kernelInvalid = countKernelInvalidPredicates(bundle);
     if (kernelInvalid > 0) {
       core.warning(
-        `${kernelInvalid} gate-result/v1 predicate body(ies) failed kernel ` +
-          `@intentsolutions/core GateResultV1ReaderSchema validation (advisory only; ` +
+        `${kernelInvalid} gate-result/v1 predicate body(ies) are malformed ` +
+          `under the @intentsolutions/core readGateResultV1Row reader (advisory only; ` +
           `decision is unaffected)`,
       );
+    }
+
+    // Per-row reading (RFC 017 § 8). A row with a value this kernel does not
+    // know, or a Statement of another predicate type, is reported with its
+    // finding and removed before any binding check or the delegated decision:
+    // it is not covered and can never contribute a pass. The other rows are
+    // still read and evaluated. The run still blocks, as the delegated
+    // package blocks a row it cannot read: whether such a row may be ignored
+    // is a policy question for that package, not for this shell.
+    const uncovered = readUncoveredRows(bundle);
+    const uncoveredReasons = uncovered.map(uncoveredReason);
+    if (uncovered.length > 0) {
+      for (const reason of uncoveredReasons) core.warning(reason);
+      bundle = withoutRows(bundle, new Set(uncovered.map((row) => row.index)));
     }
 
     // Release binding: the expected revision and artifact digests come only
@@ -928,7 +1019,12 @@ async function execute(
       ),
     ];
     if (releaseBindingReasons.length > 0) {
-      await conclude("block", releaseBindingReasons, null, failOnBlock);
+      await conclude(
+        "block",
+        [...uncoveredReasons, ...releaseBindingReasons],
+        null,
+        failOnBlock,
+      );
       return;
     }
 
@@ -938,7 +1034,12 @@ async function execute(
       core.getInput("audit-manifest-path").trim(),
     );
     if (reportBindingReasons.length > 0) {
-      await conclude("block", reportBindingReasons, null, failOnBlock);
+      await conclude(
+        "block",
+        [...uncoveredReasons, ...reportBindingReasons],
+        null,
+        failOnBlock,
+      );
       return;
     }
 
@@ -948,7 +1049,12 @@ async function execute(
     // regression evidence is absent or internally inconsistent.
     const skillPromotionReasons = validateSkillPromotionBinding(bundle, policy);
     if (skillPromotionReasons.length > 0) {
-      await conclude("block", skillPromotionReasons, null, failOnBlock);
+      await conclude(
+        "block",
+        [...uncoveredReasons, ...skillPromotionReasons],
+        null,
+        failOnBlock,
+      );
       return;
     }
 
@@ -974,8 +1080,8 @@ async function execute(
     // decide() never throws; the outer try/catch is belt-and-suspenders.
     const result = evaluate(decisionBundle, policy);
     await conclude(
-      result.decision,
-      result.reasons,
+      uncoveredReasons.length > 0 ? "block" : result.decision,
+      [...uncoveredReasons, ...result.reasons],
       result,
       failOnBlock,
       refinerRows,

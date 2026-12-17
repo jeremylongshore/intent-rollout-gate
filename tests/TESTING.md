@@ -48,7 +48,7 @@ The decision-logic mutation budget lives upstream in `@intentsolutions/rollout-g
 |---|---|---|
 | L1 — git hooks / harness integrity | Yes (advisory) | `audit-harness verify` in CI (`.harness-hash` pins workflows, test configuration, Action I/O, testing policy, all production TypeScript, and the extra-pattern inventory). |
 | L2 — static | Yes | `pnpm run typecheck` (tsc strict, `noUncheckedIndexedAccess`) + `action.yml` structural lint. |
-| L3 — unit | Yes | `tests/run.test.ts` — pure helpers (`renderSummary`, `countKernelInvalidPredicates`) over a mocked `@actions/core`; `test:coverage` measures all `src/**/*.ts` and enforces the declared line/branch floors. |
+| L3 — unit | Yes | `tests/run.test.ts` — pure helpers (`renderSummary`, `countKernelInvalidPredicates`, `readUncoveredRows`) over a mocked `@actions/core`; `test:coverage` measures all `src/**/*.ts` and enforces the declared line/branch floors. |
 | L4 — integration (PRIMARY) | Yes | Fixture Evidence Bundle + policy → real `decide()`/`run()` → exact decision + reasons + exit behavior; promotion fixtures additionally bind exact generic-report bytes to lineage evidence and require the skill gate. The dominant layer for this action. |
 | L5 — system | Yes | `ci.yml smoke-action` runs the built action against fixtures end-to-end and asserts outputs. |
 | L6 — E2E | N/A | No deployed surface; the consumer workflow is the real E2E, exercised by L5. |
@@ -70,15 +70,20 @@ The decision-logic mutation budget lives upstream in `@intentsolutions/rollout-g
 4. **Kernel source of truth.** `SUPPORTED_PREDICATE_URI` MUST equal
    `GATE_RESULT_V1_URI` from `@intentsolutions/core` by identity (no local
    duplicate). Consumed gate-result rows MAY be narrowed through
-   `GateResultV1ReaderSchema`, but only as an ADDITIVE advisory that never overrides
-   the delegated decision. Evidence someone else signed is read with the kernel
-   reader schemas: tests MUST prove that an authenticated row with a field this
-   kernel version does not define is accepted with that field dropped before
-   the binding checks and the delegated decision, that a violation of any
-   known field or cross-field invariant still blocks as `predicate-invalid`,
-   and that a dropped field cannot change a decision or stand in for an
-   expected release value. What this repo emits stays on the strict writer
-   schemas.
+   `readGateResultV1Row`, but only as an ADDITIVE advisory that never overrides
+   the delegated decision. Evidence someone else signed is read one row at a
+   time with the kernel per-row readers (`readGateResultV1Row`,
+   `readEvidenceBundlePayload`): tests MUST prove that an authenticated row
+   with a field this kernel version does not define is accepted with that
+   field dropped before the binding checks and the delegated decision, that a
+   malformed row (a violation of any known field or cross-field invariant)
+   still refuses the evidence as `predicate-invalid`, that a dropped field
+   cannot change a decision or stand in for an expected release value, that a
+   row with a value this kernel does not know in any closed member never
+   yields ship and never reaches the decision, that a Statement of another
+   predicate type is kept and not interpreted, and that a mixed bundle is read
+   row by row (`tests/per-row-reader.test.ts`). What this repo emits stays on
+   the strict writer schemas.
 5. **dist sync.** `dist/index.js` is a committed artifact. Any source change
    MUST be accompanied by a rebuild (`pnpm run build`); CI fails on a stale dist.
 6. **Promotion provenance.** When `report-path` is supplied, tests MUST prove

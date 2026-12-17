@@ -6,10 +6,8 @@ import {
   type VerificationPolicy,
   type SignedEntity,
 } from "@sigstore/verify";
-import {
-  GateResultV1ReaderSchema,
-  SkillRefinerPassV1Schema,
-} from "@intentsolutions/core/validators/v1";
+import { SkillRefinerPassV1Schema } from "@intentsolutions/core/validators/v1";
+import { readGateResultV1Row } from "@intentsolutions/core/validators/v1/gate-result-v1";
 import {
   GATE_RESULT_V1_URI,
   SKILL_REFINER_PASS_V1_URI,
@@ -39,10 +37,18 @@ export interface VerifiedRow {
   /** The exact authenticated payload, not JSON re-serialization. */
   payloadBytes: Buffer;
   /**
-   * The authenticated Statement as this Action reads it. A gate-result/v1
-   * predicate is the kernel reader schema's output: every field this kernel
+   * The authenticated Statement as this Action reads it. A valid gate-result/v1
+   * predicate is the kernel per-row reader's output: every field this kernel
    * version knows, validated, with any later field dropped. Nothing downstream
    * can act on a field the kernel does not define.
+   *
+   * Two kinds of row are kept exactly as signed and are never interpreted
+   * here (RFC 017 § 8): a gate-result/v1 row the kernel reads as `not_valid`
+   * (a closed member holds a value this kernel does not know), and a
+   * well-formed Statement of another predicate type. The run reads every
+   * Statement again with `readEvidenceBundlePayload`, reports those rows, and
+   * removes them before any binding check or the delegated decision sees them:
+   * they are not covered and never count as a pass.
    */
   statement: Record<string, unknown>;
   transparency: "verified-inclusion" | "private-unanchored";
@@ -59,14 +65,22 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
   if (
     !record(statement) ||
     statement._type !== STATEMENT_TYPE ||
-    (statement.predicateType !== PREDICATE_TYPE &&
-      statement.predicateType !== SKILL_REFINER_PASS_V1_URI)
+    typeof statement.predicateType !== "string" ||
+    statement.predicateType.length === 0
   ) {
     throw new VerificationFailure(
       "statement-unsupported",
       "unsupported evidence statement",
     );
   }
+  // A Statement of a predicate type this Action does not interpret is kept,
+  // not interpreted, and never covered (RFC 017 § 8 rule 4). The run reports
+  // it and removes it before the decision.
+  if (
+    statement.predicateType !== PREDICATE_TYPE &&
+    statement.predicateType !== SKILL_REFINER_PASS_V1_URI
+  )
+    return statement;
   if (statement.predicateType === SKILL_REFINER_PASS_V1_URI) {
     const advisory = SkillRefinerPassV1Schema.safeParse(statement.predicate);
     // Existing advisory contract: authenticated malformed bodies are dropped by
@@ -90,13 +104,22 @@ function requireStatement(payload: Buffer): Record<string, unknown> {
       );
     return statement;
   }
-  // Someone else signed this row, so it is read with the kernel READER schema:
-  // every known field and cross-field invariant is enforced exactly as the
-  // writer schema enforces it, and a field added by a later kernel revision is
-  // dropped instead of failing the row.
-  const predicate = phase("predicate-invalid", () =>
-    GateResultV1ReaderSchema.parse(statement.predicate),
-  );
+  // Someone else signed this row, so it is read with the kernel per-row
+  // READER: every known field and cross-field invariant is enforced exactly as
+  // the writer schema enforces it, and a field added by a later kernel
+  // revision is dropped instead of failing the row. A malformed row still
+  // refuses the whole evidence set, exactly as before.
+  const read = readGateResultV1Row(statement.predicate);
+  if (read.status === "malformed")
+    throw new VerificationFailure(
+      "predicate-invalid",
+      read.findings.map((finding) => finding.message).join("; ") ||
+        "malformed gate-result predicate",
+    );
+  // An unknown value in a closed member: the row is kept as signed and never
+  // bound or interpreted here. The run reports it as not covered.
+  if (read.status === "not_valid") return statement;
+  const predicate = read.row!;
   const hash = predicate.input_hash;
   if (!/^sha256:[a-f0-9]{64}$/.test(hash))
     throw new VerificationFailure("predicate-invalid", "invalid input digest");

@@ -950,7 +950,7 @@ describe("kernel Zod narrowing of consumed rows (cab3, advisory only)", () => {
     // point of this assertion is that the advisory warning is ADDITIVE — it
     // appears alongside whatever the package decided, and never substitutes for it.
     expect(warning).toHaveBeenCalledWith(
-      expect.stringContaining("failed kernel"),
+      expect.stringContaining("are malformed under the @intentsolutions/core"),
     );
     // decision is verbatim from the delegated package, not from the kernel pass
     expect(outputs.get("decision")).toBe("block");

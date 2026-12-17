@@ -15,6 +15,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Signed evidence is read one row at a time with the per-row readers in
+  `@intentsolutions/core` 0.14.0 (`readGateResultV1Row` and
+  `readEvidenceBundlePayload`, RFC 017 § 8), which moves from 0.13.0. An
+  authenticated gate-result/v1 row whose `gate_decision`,
+  `advisory_severity`, `replay_fidelity_level` or `coverage_detail[].status`
+  holds a value this kernel does not know is no longer refused as
+  `predicate-invalid` for the whole evidence set. It is reported with its row
+  index and member path (the value itself is never echoed), removed before the
+  binding checks and the delegated decision, and never counts toward ship. The
+  other rows are still read and evaluated, and the decision is `block`. A
+  well-formed Statement of another predicate type is handled the same way
+  instead of failing as `statement-unsupported`, so the frozen
+  `refuse-wrong-predicate-type` control still blocks but now reports
+  `verification-status: verified`. A payload that is not an in-toto Statement
+  still fails as `statement-unsupported`, and a malformed gate-result/v1 row
+  still fails as `predicate-invalid`, exactly as before. The raw compatibility
+  path reports and removes the same rows. The advisory kernel warning now
+  counts malformed rows only. The emit side stays on the strict writer
+  schemas. No input or output changes.
 - This repository's own pins of its Action move from the v1.1.0 commit
   `06210a4` to the released v1.2.0 commit
   `a04758ecbabf19d345193dfb83986c641f53c102`: the reusable

@@ -140,20 +140,23 @@ describe("verification failure class", () => {
     );
   });
 
-  it("names statement-unsupported for another predicate type", async () => {
+  it("names statement-unsupported for a payload that is not an in-toto Statement", async () => {
     const fixture = signedFixture({
       ...statement(),
-      predicateType: "https://example.invalid/v9",
+      _type: "https://example.invalid/Statement/v0",
     });
     writeRows([fixture.bundle]);
     await runVerified(fixture.trust);
     await expectClass("statement-unsupported", 0);
   });
 
+  // A Statement of another predicate type, and a gate-result body with a value
+  // this kernel does not know, are no longer verification failures: they are
+  // kept, reported and not covered (tests/per-row-reader.test.ts).
   it("names predicate-invalid for a gate-result body the kernel rejects", async () => {
     const fixture = signedFixture(
       withPredicate((p) => {
-        p.gate_decision = "maybe";
+        p.policy_ref = "not-a-sha256-prefixed-ref";
       }),
     );
     writeRows([fixture.bundle]);
