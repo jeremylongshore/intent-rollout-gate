@@ -26,7 +26,9 @@ row to the expected source revision before exposing an allow decision.
    Workflow revisions whose internal Action pin is
    `a04758ecbabf19d345193dfb83986c641f53c102` (v1.2.0) add the Action's own
    revision binding, the optional `expected-artifact-digests` input and the
-   `require_evaluated_dimensions` policy field. The example moves to such a
+   `require_evaluated_dimensions` policy field. Revisions pinning
+   `4a37d448ba30b02ac68b23032131df11c399cbb8` (v1.3.0) also read signed evidence one
+   row at a time with the Core 0.14.0 readers. The example moves to such a
    revision once a release contains it; until then, pin a reviewed `main`
    commit that carries it if you need those.
 4. Protect downstream deployment with a successful job dependency and

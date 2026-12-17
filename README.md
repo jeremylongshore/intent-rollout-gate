@@ -93,7 +93,7 @@ Configure `ROLLOUT_VERIFICATION_POLICY_JSON` in the protected caller independent
 of that artifact. The rollout policy identifies the gates required for this release.
 
 ```yaml
-- uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
+- uses: jeremylongshore/intent-rollout-gate@4a37d448ba30b02ac68b23032131df11c399cbb8 # v1.3.0
   id: gate
   with:
     bundle-path: evidence/signed-rows.json
@@ -123,7 +123,7 @@ accept them.
   id: artifact
   run: echo "digest=sha256:$(sha256sum dist/package.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
-- uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
+- uses: jeremylongshore/intent-rollout-gate@4a37d448ba30b02ac68b23032131df11c399cbb8 # v1.3.0
   with:
     bundle-path: evidence/signed-rows.json
     verification-policy-json: ${{ vars.ROLLOUT_VERIFICATION_POLICY_JSON }}
@@ -220,14 +220,17 @@ policies. Revisions whose internal pin is
 `a04758ecbabf19d345193dfb83986c641f53c102` (v1.2.0) also pass the expected
 source commit to the Action's own revision binding, accept an optional
 `expected-artifact-digests` input, and accept `require_evaluated_dimensions`
-in the release policy.
+in the release policy. Revisions whose internal pin is
+`4a37d448ba30b02ac68b23032131df11c399cbb8` (v1.3.0) also read signed evidence
+one row at a time with the Core 0.14.0 readers: a row this Action cannot
+interpret is reported, never counted toward ship, and blocks.
 
 For generic report promotion, make the report and its lineage evidence one
 explicit hand-off. The report file is kept unsigned and local; the Evidence
 Bundle row is the attested statement about those exact bytes:
 
 ```yaml
-      - uses: jeremylongshore/intent-rollout-gate@a04758ecbabf19d345193dfb83986c641f53c102 # v1.2.0
+      - uses: jeremylongshore/intent-rollout-gate@4a37d448ba30b02ac68b23032131df11c399cbb8 # v1.3.0
         id: promotion
         with:
           bundle-path: evidence/signed-promotion-rows.json
