@@ -68,7 +68,7 @@ The Rollout Gate is the **fourth repo** in the Intent Eval Platform convergence,
    or inconsistent producer metadata blocks before delegation. Optional
    unknown local rows retain the delegated package's compatibility behavior.
 6. **Delegates the decision** for verified rows to `decideAuthenticated(bundle, policy)` from
-   [`@intentsolutions/rollout-gate@2.4.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
+   [`@intentsolutions/rollout-gate@2.5.0`](https://www.npmjs.com/package/@intentsolutions/rollout-gate).
    Row validation reuses the kernel `@intentsolutions/core` gate-result/v1
    schemas — no schema is re-declared anywhere in this repo.
 7. **Reports**: `decision` + `reasons` outputs, a markdown step summary with

@@ -13,8 +13,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > - **Decision-row signing (`rollout-decision/v1`)** — emit + sign the action's own in-toto decision row (distinct from signing the committed `dist/index.js` artifact, which v0.2.0 enabled). It delegates to `audit-harness` `emit-evidence`, inheriting the same DNSSEC/CAA pre-flight already wired here. The `signed-decision-row-path` output stays empty until this lands.
 > - **`tests/TESTING.md` policy parsing** — deferred per DR-002 § 5; the action continues to consume JSON policy documents only.
 
+## [1.3.0] - 2026-12-17
+
+Prepared on 2026-12-17; the
+[GitHub releases](https://github.com/jeremylongshore/intent-rollout-gate/releases)
+list records publication. Pushing the `v1.3.0` tag runs the release workflow,
+which advances the floating `v1` tag to 1.3.0. Callers pinned to `v1` pick this
+release up then; callers pinned to a commit or to `v1.2.0` are unaffected.
+
+**What is new.** Evidence is read row by row. A row this Action's kernel cannot
+fully read no longer refuses the whole signed evidence set: it is reported by
+row index and member path, kept out of the decision, and the run blocks. No
+input or output was added, removed or renamed, and no default changed.
+
+**What a caller can notice.** The decision for every one of the 19 recorded
+release-decision controls is the same as on v1.2.0, and so are its reasons,
+except that `refuse-wrong-predicate-type` now reports
+`verification-status: verified` with a row-level reason instead of failing as
+`statement-unsupported`. It still blocks.
+
 ### Changed
 
+- The bundled decision library `@intentsolutions/rollout-gate` moves from
+  2.4.0 to 2.5.0, which reads rows the same way with the same kernel. Compared
+  with 2.4.0, its `decide()` changes from `block` to `allow` for exactly two
+  inputs: a not-valid row for a gate the policy does not require, and a
+  Statement of another predicate type, each beside valid passing required
+  gates. Through this Action both still block: the Action removes such rows
+  before it delegates and blocks with its own row-level reason.
+  `tests/per-row-reader.test.ts` pins that the bundled library alone allows
+  these inputs and that the Action blocks them, on both the verified and the
+  raw path.
 - Signed evidence is read one row at a time with the per-row readers in
   `@intentsolutions/core` 0.14.0 (`readGateResultV1Row` and
   `readEvidenceBundlePayload`, RFC 017 § 8), which moves from 0.13.0. An
@@ -384,7 +413,8 @@ This release satisfies DR-002 § 6 acceptance criteria **1** (frozen consumption
 
 - **License relicensed from MIT to Apache 2.0** (#12, commit `295cbe4`) — BREAKING. Mirrors the audit-harness (#32) and `j-rig-skill-binary-eval` (#73) relicenses. Per Blueprint A, the 5-repo IEP taxonomy standardizes on Apache 2.0 for downstream-friendly patent grant.
 
-[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v1.0.0...66825d1b3bcff92dc8556bcd31c6de00cbe63ae7
 [1.0.0]: https://github.com/jeremylongshore/intent-rollout-gate/compare/v0.3.2...v1.0.0

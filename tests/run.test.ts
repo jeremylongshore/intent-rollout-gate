@@ -805,11 +805,13 @@ describe("renderSummary", () => {
         rows: [
           {
             index: 0,
+            status: "valid",
             gate_id: "synth-tool:ci:synth-gate-2",
             gate_decision: "fail",
             valid: true,
             blocking: true,
             reasons: ["forbidden | decision"],
+            detail: null,
           },
         ],
       },

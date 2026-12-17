@@ -26,8 +26,8 @@ importers:
         specifier: 0.14.0
         version: 0.14.0
       '@intentsolutions/rollout-gate':
-        specifier: 2.4.0
-        version: 2.4.0
+        specifier: 2.5.0
+        version: 2.5.0
       '@sigstore/bundle':
         specifier: 5.0.1
         version: 5.0.1
@@ -285,8 +285,8 @@ packages:
     resolution: {integrity: sha512-WW+5aXrq+Nk49tkCyDoP0J3CkrPHxbPcy50IOXQQl9UVX+L9F0+Xy2mxNIjc487szZheYhK5f8PPd8warB0q2A==}
     engines: {node: '>=20.0.0', pnpm: '>=9.0.0'}
 
-  '@intentsolutions/rollout-gate@2.4.0':
-    resolution: {integrity: sha512-9/m52ksDbomip35BFJxvN0lO8itFpxgM8H6PUQ/c/ET7NsrFW/15nxm0DzAQ4D75Ujim21pKEorovkWBt+J2YQ==}
+  '@intentsolutions/rollout-gate@2.5.0':
+    resolution: {integrity: sha512-XWgSdcnmu6gIxqqJIibmYCURoPZ0CA3iAOtvR0wSyj1qdVC8Bf1cK4S7roccDuJV1A7SwunqfFsqty6Qw1IJ6w==}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -1391,7 +1391,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@intentsolutions/rollout-gate@2.4.0':
+  '@intentsolutions/rollout-gate@2.5.0':
     dependencies:
       zod: 4.6.7
 
