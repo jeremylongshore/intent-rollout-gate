@@ -35,3 +35,8 @@ ci/assemble-manifest.ts
 ci/package.json
 ci/package-lock.json
 ci/test-release-boundaries.rb
+
+# The pull-request escape-scan and the test that proves it still refuses a
+# weakened test.
+scripts/escape-scan-change.sh
+scripts/test-escape-scan-change.mjs
