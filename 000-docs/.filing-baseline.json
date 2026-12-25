@@ -1,0 +1,18 @@
+{
+  "schema": "iep/doc-filing-baseline/v1",
+  "standard": "4.6",
+  "frozen": [
+    "000-docs/001-DR-DESIGN-rollout-gate-architecture-2026-05-12.md",
+    "000-docs/003-RL-REPT-baseline-release-v0.0.1-2026-05-26.md",
+    "000-docs/004-AT-DECR-runtime-language-typescript-2026-06-10.md",
+    "000-docs/006-AT-SPEC-evidence-bundle-normative-lock-verification-2026-06-18.md",
+    "000-docs/007-AT-DECR-spec-normative-lock-sign-off-2026-06-18.md",
+    "000-docs/008-RL-REPT-v0.2.0-migration-notes-2026-06-18.md",
+    "000-docs/009-AA-AACR-release-v0.3.1-2026-07-05.md",
+    "000-docs/010-RL-REPT-generic-report-promotion-migration-notes-2026-08-01.md",
+    "000-docs/011-AT-SPEC-skill-promotion-consumer-compatibility-2026-08-02.md",
+    "000-docs/012-AT-SPEC-canonical-dashboard-evidence-2026-10-12.md",
+    "000-docs/012-PP-PLAN-incoming-evidence-verification-2026-11-11.md"
+  ],
+  "reused_numbers": ["012"]
+}
