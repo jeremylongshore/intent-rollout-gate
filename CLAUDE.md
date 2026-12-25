@@ -143,7 +143,7 @@ bd-sync close <id> -r "evidence"       # close with substantive evidence (commit
 
 ## Conventions
 
-- **Doc filing**: `000-docs/NNN-CC-CODE-description.md` per Doc Filing Standard v4.x. Sibling repos use this; we conform.
+- **Doc filing**: `000-docs/NNN-CC-CODE-description.md` per the Doc Filing Standard. The `doc-filing` check (`.github/workflows/doc-filing.yml`) fails a pull request that adds a non-compliant document. The legacy names listed in `000-docs/.filing-baseline.json` are frozen as they are; that list only shrinks. A new document's description is at most four words, and a date suffix counts toward them.
 - **Branches**: `feat/<short-description>`, `fix/<short-description>`, `docs/<short-description>`. M5 implementation branches: `feat/m5-<runtime>-<scope>`.
 - **Commits**: descriptive subject; body explains _why_; signed-off footer is auto-applied via the maintainer's `attribution.commit` setting.
 - **PRs**: include link to the related Evidence Bundle SPEC clause and / or the architecture doc section being implemented. PR body explains _what_ changed and _what tests prove it_.
